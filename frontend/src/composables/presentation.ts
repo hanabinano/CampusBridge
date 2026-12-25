@@ -97,6 +97,23 @@ const clock = new Intl.DateTimeFormat('zh-CN', {
 const dayStamp = new Intl.DateTimeFormat('en-CA', {
   year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Shanghai',
 })
+
+export function campusClock(time: number) {
+  return clock.format(time)
+}
+
+export function timelineDate(value: string | undefined, now: number) {
+  const time = campusTimestamp(value)
+  if (!Number.isFinite(time)) return { date: '', label: '日期待定', weekday: '', time: '' }
+  const date = dayStamp.format(time)
+  return {
+    date,
+    label: date === dayStamp.format(now + dayMs) ? '明天' : dayLabel(time, now, 'notice'),
+    weekday: weekday.format(time),
+    time: campusClock(time)
+  }
+}
+
 export function checkInCalendar(dates: readonly string[] = [], today = Date.now()) {
   const checked = new Set(dates)
   return Array.from({ length: 7 }, (_, index) => {

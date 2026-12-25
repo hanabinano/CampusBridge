@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, provide, useTemplateRef } from 'vue'
+import { computed, onUnmounted, provide, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import banner from '@/assets/illustrations/hebeu-library.jpg'
-import { campusName } from '@/constants/campus'
+import CampusHero from '@/components/discovery/CampusHero.vue'
+import CampusMap from '@/components/campus/CampusMap.vue'
 import { contentFilters, discoveryQuery } from '@/composables/discovery'
 import { discoveryFollowsKey, useDiscoveryFollows } from '@/composables/useDiscoveryFollows'
 import { useDiscoverySearch } from '@/stores/discoverySearch'
@@ -18,7 +18,21 @@ const session = useSessionStore()
 const search = useDiscoverySearch()
 const feed = useTemplateRef('feed')
 const filters = computed(() => contentFilters(route.query))
-const mixed = computed(() => search.view === 'latest' && !filters.value.followingOnly)
+const now = ref(Date.now())
+const clock = window.setInterval(() => { now.value = Date.now() }, 15_000)
+onUnmounted(() => window.clearInterval(clock))
+
+const showMap = computed(() => route.query.map === 'campus')
+
+function openMap() {
+  void router.push({ query: { ...route.query, map: 'campus' }, state: { campusMapEntry: true } })
+}
+
+function closeMap() {
+  if (router.options.history.state.campusMapEntry) router.back()
+  else void router.replace({ query: { ...route.query, map: undefined, place: undefined } })
+}
+
 provide(discoveryFollowsKey, useDiscoveryFollows())
 
 function toggleTopic(topic: string) {
@@ -29,60 +43,42 @@ function toggleTopic(topic: string) {
 
 <template>
   <SearchResults v-if="search.keyword" :filters="filters" @topic="toggleTopic" />
-  <section v-else class="discovery-page focus-shell">
-    <DiscoveryNav :filters="filters" @topic="toggleTopic" />
-    <div class="focus-main">
-      <header v-if="mixed" class="discovery-hero">
-        <img :src="banner" alt="" width="2172" height="724" fetchpriority="high" />
-        <div class="campus-heading">
-          <p>{{ campusName }}</p>
-          <h1>校园动态</h1>
-        </div>
-      </header>
-      <ContentFeed ref="feed" :filters="filters" @topic="toggleTopic" />
+  <div v-else class="discovery-page">
+    <CampusHero :now="now" @map="openMap" />
+    <div class="campus-content">
+      <section id="campus-feed" aria-label="校园动态">
+        <DiscoveryNav :filters="filters" @topic="toggleTopic" />
+        <ContentFeed ref="feed" :filters="filters" :timeline-at="now" @topic="toggleTopic" />
+      </section>
+      <DiscoveryRail :filters="filters" :items="feed?.items ?? []"
+        :recommend="!filters.followingOnly || !!session.identity" @map="openMap" />
     </div>
-    <DiscoveryRail v-if="!filters.followingOnly || session.identity" :filters="filters" :items="feed?.items ?? []" />
-  </section>
+    <CampusMap v-if="showMap" @close="closeMap" />
+  </div>
 </template>
 
 <style scoped>
-.discovery-page { --feed-inset: 20px; }
-.focus-main { overflow-wrap: anywhere; }
-.discovery-hero {
-  position: relative;
-  margin: 0 var(--feed-inset) 10px;
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  container-type: inline-size;
+.discovery-page {
+  --campus-width: min(960px, 100% - 64px);
+  --feed-inset: 0px;
 }
-.discovery-hero img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 3.7;
-  object-fit: cover;
-  object-position: 50% 51%;
+.campus-content {
+  display: grid;
+  min-height: 100svh;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: clamp(32px, 4vw, 54px);
+  width: var(--campus-width);
+  margin: 0 auto;
+  padding: 40px 0 80px;
 }
-.campus-heading {
-  position: absolute;
-  left: 5.8%;
-  top: 42%;
-  translate: 0 -50%;
-  color: #472652;
+#campus-feed { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 960px) {
+  .discovery-page { --campus-width: min(720px, 100% - 48px); }
+  .campus-content { grid-template-columns: minmax(0, 1fr); }
 }
-.campus-heading p {
-  margin: 0 0 0.55cqw;
-  font-size: clamp(11px, 2.2cqw, 15px);
-  font-weight: 550;
-  letter-spacing: .04em;
-}
-.campus-heading h1 {
-  margin: 0;
-  font-size: clamp(18px, 4.55cqw, 32px);
-  line-height: 1.25;
-  letter-spacing: .045em;
-}
-@media (max-width: 700px) {
-  .discovery-page { --feed-inset: 4px; }
+@media (max-width: 680px) {
+  .discovery-page { --campus-width: calc(100% - 32px); }
+  .campus-content { padding: 26px 0 44px; }
 }
 </style>

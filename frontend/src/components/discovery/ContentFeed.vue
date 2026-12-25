@@ -6,6 +6,7 @@ import { X } from '@lucide/vue'
 import { listContent } from '@/api/discovery'
 import type { Query, Schema } from '@/api/types'
 import { useInfiniteFeed } from '@/composables/useInfiniteFeed'
+import { timelineDate } from '@/composables/presentation'
 import { useSessionStore } from '@/stores/session'
 import { useDiscoverySearch } from '@/stores/discoverySearch'
 import InfiniteFeedFooter from '@/components/shared/InfiniteFeedFooter.vue'
@@ -13,7 +14,7 @@ import LoadState from '@/components/shared/LoadState.vue'
 import FeedCard from '@/components/discovery/FeedCard.vue'
 import { taskCategories, rewardTypes } from '@/constants/task'
 
-const props = defineProps<{ filters: Query<'listContent'>; hasPeople?: boolean }>()
+const props = defineProps<{ filters: Query<'listContent'>; hasPeople?: boolean; timelineAt?: number }>()
 const emit = defineEmits<{ topic: [tag: string] }>()
 const route = useRoute()
 const session = useSessionStore()
@@ -67,6 +68,20 @@ const emptyText = computed(() => {
 })
 const onlyPeople = computed(() => props.hasPeople && feed.empty.value)
 const itemLabel = computed(() => taskScoped.value ? '项任务' : search.view === 'posts' ? '条帖子' : '条动态')
+
+// 只在相邻条目跨日时加日期，不重新排序，避免翻页后条目跳动。
+const rows = computed(() => {
+  let previous: string | undefined
+  const now = props.timelineAt
+  return feed.items.value.map(item => {
+    const deadline = props.filters.sortBy === 'DEADLINE' && item.itemType === 'TASK'
+    const value = deadline ? item.deadline : item.createdAt
+    const day = now === undefined ? undefined : timelineDate(value, now)
+    const heading = day && day.date !== previous ? day : undefined
+    previous = day?.date
+    return { item, heading, stamp: day && { value, time: day.time, deadline } }
+  })
+})
 </script>
 
 <template>
@@ -88,9 +103,16 @@ const itemLabel = computed(() => taskScoped.value ? '项任务' : search.view ==
   <LoadState skeleton="feed" v-if="!guestBlocked && !onlyPeople" :loading="feed.loading.value" :error="feed.error.value"
     :empty="feed.empty.value" :empty-text="emptyText" illustration="boat" @retry="feed.reload">
     <template #empty><slot name="empty" /></template>
-    <div class="feed-list">
-      <FeedCard v-for="item in feed.items.value" :key="`${item.itemType}-${item.sourceId}`"
-        :item="item" :keyword="filters.keyword" :active-tag="filters.tag" @topic="emit('topic', $event)" />
+    <div class="feed-list" :class="{ timeline: timelineAt !== undefined }">
+      <template v-for="{ item, heading, stamp } in rows" :key="`${item.itemType}-${item.sourceId}`">
+        <div v-if="heading" class="timeline__day">
+          <time v-if="heading.date" :datetime="heading.date">{{ heading.label }}</time>
+          <strong v-else>{{ heading.label }}</strong>
+          <span>{{ heading.weekday }}</span>
+          <span v-if="stamp?.deadline">截止</span>
+        </div>
+        <FeedCard :item="item" :stamp="stamp" :keyword="filters.keyword" :active-tag="filters.tag" @topic="emit('topic', $event)" />
+      </template>
     </div>
     <InfiniteFeedFooter :count="feed.items.value.length" :total="feed.total.value" :has-more="feed.hasMore.value"
       :loading="feed.loading.value" :loading-more="feed.loadingMore.value" :error="feed.loadMoreError.value"
@@ -113,4 +135,44 @@ const itemLabel = computed(() => taskScoped.value ? '项任务' : search.view ==
 }
 .feed-tools__count { margin-left: 4px; font-size: 0.8125rem; }
 .feed-list { display: grid; }
+.timeline {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding-left: 25px;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  inset: 12px auto 0 5px;
+  border-left: 1.5px dashed #ceced4;
+}
+.timeline__day {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 12px 0 -2px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 650;
+}
+.timeline__day:first-child { margin-top: 0; }
+.timeline__day::before {
+  content: '';
+  position: absolute;
+  left: -24px;
+  top: 7px;
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  background: #afafb8;
+  box-shadow: 0 0 0 4px #f7f7f8;
+}
+.timeline__day span { font-weight: 450; font-size: 14px; color: var(--color-text-muted); }
+@media (max-width: 600px) {
+  .timeline { padding-left: 0; gap: 12px; }
+  .timeline::before, .timeline__day::before { display: none; }
+  .timeline__day { font-size: 15px; }
+}
 </style>

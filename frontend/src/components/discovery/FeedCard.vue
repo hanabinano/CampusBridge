@@ -24,6 +24,7 @@ const props = defineProps<{
   activeTag?: string
   keyword?: string
   hideAuthor?: boolean
+  stamp?: { value?: string; time: string; deadline: boolean }
 }>()
 const emit = defineEmits<{ topic: [tag: string]; unmarked: [] }>()
 
@@ -54,6 +55,13 @@ const intro = computed(() => {
   return length < 54 ? body.value.slice(0, length) : ''
 })
 const images = computed(() => (props.item.images ?? []).slice(0, 9))
+// 3 × 3 的原创封面图，按摘编帖的来源匹配。普通帖子始终使用作者配图。
+const covers = ['8575480674', '6936156197', '6285469777', '8638367807', '9012014046', '5110456293', '3815152406', '2348313510']
+const cover = computed(() => {
+  if (!props.stamp || images.value.length) return undefined
+  const index = isTask.value && props.item.category === 'ERRAND' ? 8 : covers.indexOf(source.value.url?.split('/').pop() ?? '')
+  return index >= 0 ? (index % 3) * 50 + '% ' + Math.floor(index / 3) * 50 + '%' : undefined
+})
 const share = computed(() => images.value.length === 1 ? 'single' : images.value.length === 2 ? 'pair' : 'grid')
 const categoryLabel = computed(() => {
   const value = props.item.category
@@ -64,7 +72,15 @@ const place = computed(() => [props.item.campus, props.item.location].filter(Boo
 </script>
 
 <template>
-  <article class="feed-card">
+  <article class="feed-card" :class="{ 'feed-card--timeline': stamp, 'has-cover': cover || images.length }">
+    <div v-if="stamp && (stamp.time || isTask)" class="feed-card__event">
+      <time v-if="stamp.time" class="feed-card__time tabular" :datetime="stamp.value" :data-tip="formatDateTime(stamp.value)">
+        {{ stamp.time }}{{ stamp.deadline ? ' 截止' : '' }}
+      </time>
+      <div v-if="isTask" class="feed-card__reward">
+        <TaskReward :type="item.rewardType" :amount="item.rewardAmount" :description="item.rewardDescription" />
+      </div>
+    </div>
     <header v-if="showHeader" class="feed-card__head">
       <BrowseLink
         v-if="!hideAuthor && item.authorId"
@@ -72,9 +88,9 @@ const place = computed(() => [props.item.campus, props.item.location].filter(Boo
         :to="{ name: 'user-profile', params: { userId: item.authorId } }"
         :aria-label="`查看 ${item.authorName || '同学'} 的个人主页`"
       >
-        <UserAvatar :src="item.authorAvatarUrl" :name="item.authorName" size="md" />
+        <UserAvatar :src="item.authorAvatarUrl" :name="item.authorName" :size="stamp ? 'xs' : 'md'" />
       </BrowseLink>
-      <UserAvatar v-else-if="!hideAuthor" :src="item.authorAvatarUrl" :name="item.authorName" size="md" />
+      <UserAvatar v-else-if="!hideAuthor" :src="item.authorAvatarUrl" :name="item.authorName" :size="stamp ? 'xs' : 'md'" />
 
       <div class="feed-card__byline" :class="{ 'feed-card__byline--inline': hideAuthor }">
         <div class="feed-card__name-row">
@@ -87,7 +103,7 @@ const place = computed(() => [props.item.campus, props.item.location].filter(Boo
             {{ item.authorName || '同学' }}
           </BrowseLink>
           <strong v-else-if="!hideAuthor" class="feed-card__name">{{ item.authorName || '同学' }}</strong>
-          <span v-if="isTask" class="feed-card__kind">{{ categoryLabel }}</span>
+          <span v-if="isTask && !stamp" class="feed-card__kind">{{ categoryLabel }}</span>
           <button
             v-if="follows && item.authorId && item.authorId !== session.identity?.id &&
               follows.following(item.authorId, item.viewerFollowsAuthor) === false"
@@ -103,12 +119,12 @@ const place = computed(() => [props.item.campus, props.item.location].filter(Boo
             {{ taskStatuses[taskStatus] }}
           </span>
         </div>
-        <time v-if="item.createdAt" :datetime="item.createdAt" :data-tip="formatDateTime(item.createdAt)">
+        <time v-if="!stamp && item.createdAt" :datetime="item.createdAt" :data-tip="formatDateTime(item.createdAt)">
           {{ formatRelativeTime(item.createdAt) }}
         </time>
       </div>
 
-      <div v-if="isTask" class="feed-card__reward">
+      <div v-if="isTask && !stamp" class="feed-card__reward">
         <TaskReward :type="item.rewardType" :amount="item.rewardAmount" :description="item.rewardDescription" />
       </div>
     </header>
@@ -129,9 +145,13 @@ const place = computed(() => [props.item.campus, props.item.location].filter(Boo
 
     <div v-if="images.length" class="feed-card__media" :class="`feed-card__media--${share}`">
       <PostGallery :images="images" :title="title" />
+      <span v-if="stamp && images.length > 1" class="feed-card__count">{{ images.length }} 张</span>
     </div>
+    <BrowseLink v-else-if="cover && destination" class="feed-card__cover" :to="destination"
+      :style="{ backgroundPosition: cover }" tabindex="-1" aria-hidden="true" />
 
     <p v-if="isTask" class="feed-card__task-meta">
+      <span v-if="stamp" class="feed-card__kind">{{ categoryLabel }}</span>
       <span v-if="item.deadline" class="feed-card__meta-item feed-card__deadline">
         <Clock :size="13" aria-hidden="true" />
         {{ deadline.text }}
@@ -450,5 +470,97 @@ a.feed-card__name:hover {
   .feed-card__head { gap: 8px; }
   .feed-card__name-row { gap: 5px; }
   .feed-card__follow { padding-inline: 2px; }
+}
+.feed-card--timeline {
+  --cover-size: 134px;
+  --card-padding: 17px;
+  --cover-gap: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 16px;
+  background: #fff;
+  border: none;
+  box-shadow: 0 1px 3px #1d17240a, 0 0 0 1px #23133305;
+  padding: var(--card-padding);
+  transition: box-shadow .2s;
+}
+.feed-card--timeline:hover {
+  background: #fff;
+  box-shadow: 0 4px 16px #20182a0d, 0 0 0 1px #2313330d;
+}
+.feed-card--timeline.has-cover {
+  padding-right: calc(var(--cover-size) + var(--card-padding) + var(--cover-gap));
+  min-height: calc(2 * var(--card-padding) + var(--cover-size));
+}
+.feed-card__event {
+  order: -3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.feed-card__time {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+  width: fit-content;
+}
+.feed-card--timeline .feed-card__title { order: -2; font-size: 19px; line-height: 1.38; }
+.feed-card--timeline .feed-card__head { gap: 7px; margin-top: 1px; }
+.feed-card--timeline .feed-card__byline { flex: 1; }
+.feed-card--timeline .feed-card__name-row { gap: 5px; }
+.feed-card--timeline .feed-card__name { color: var(--color-text-secondary); font-weight: 480; font-size: 13px; }
+.feed-card--timeline .feed-card__name:hover { color: var(--color-brand); }
+.feed-card--timeline .feed-card__body { font-size: 14px; line-height: 1.6; -webkit-line-clamp: 2; }
+.feed-card--timeline:has(.topic-source) .feed-card__body { -webkit-line-clamp: 1; }
+.feed-card--timeline :deep(.topic-source) { margin: 0; color: var(--color-text-muted); }
+.feed-card--timeline :deep(.topic-source:hover) { color: var(--color-brand); }
+.feed-card--timeline .feed-card__foot { gap: 3px 14px; padding: 0; margin-top: 1px; }
+.feed-card--timeline .feed-card__media,
+.feed-card__cover {
+  display: block;
+  position: absolute;
+  inset: var(--card-padding) var(--card-padding) auto auto;
+  width: var(--cover-size);
+  height: var(--cover-size);
+  margin: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.feed-card__cover {
+  background-image: url('@/assets/campus/campus-topics.webp');
+  background-size: 300% 300%;
+}
+.feed-card--timeline .feed-card__media :deep(.gallery-image:first-child),
+.feed-card--timeline .feed-card__media :deep(.gallery-image img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover !important;
+}
+.feed-card--timeline .feed-card__media :deep(.gallery-image:not(:first-child)) { display: none; }
+.feed-card__count {
+  position: absolute;
+  inset: auto 6px 6px auto;
+  color: white;
+  background: #23153691;
+  border-radius: 18px;
+  font-size: 12px;
+  padding: 2px 7px;
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .feed-card--timeline { --cover-size: clamp(84px, 25vw, 116px); --card-padding: 14px; --cover-gap: 12px; }
+  .feed-card--timeline .feed-card__title { font-size: 17px; }
+  .feed-card--timeline .feed-card__body { font-size: 13px; }
+  .feed-card--timeline:has(.topic-source) .feed-card__body { -webkit-line-clamp: 2; }
+  .feed-card--timeline.has-cover :is(.feed-card__body, .feed-card__foot, .feed-card__task-meta, .topic-source) {
+    margin-right: calc(-1 * (var(--cover-size) + var(--cover-gap)));
+  }
+  .feed-card--timeline.has-cover .feed-card__head { min-height: calc(var(--cover-size) - 60px); align-items: start; }
+  .feed-card--timeline .feed-card__foot { gap: 2px 10px; }
+  .feed-card--timeline .feed-card__name-row { gap: 4px; min-height: 22px; }
+  .feed-card--timeline .feed-card__task-meta { gap: 6px 10px; font-size: 12px; }
+  .feed-card__time { font-size: 13px; }
 }
 </style>

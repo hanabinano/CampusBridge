@@ -55,7 +55,12 @@ export function createCampusRouter(session: ReturnType<typeof useSessionStore>) 
       { path: '/:pathMatch(.*)*', name: 'not-found', meta: { title: '页面不存在' }, component: () => import('@/views/system/NotFound.vue') }
     ],
     scrollBehavior: (to, from, saved) => {
+      const inFeed = to.name === 'home' && from.name === 'home' && !to.query.q && !from.query.q
+      if (inFeed && to.query.map !== from.query.map) return false
       if (saved) return saved
+      if (inFeed && Object.keys(to.query).length + Object.keys(from.query).length > 0) {
+        return { el: '#campus-feed', top: 24 }
+      }
       if (to.name === 'home' && !to.hash) {
         const returning = from.name === 'home' && from.query.q && !to.query.q
         return { top: returning ? Number(router.options.history.state.discoveryTop) || 0 : 0 }

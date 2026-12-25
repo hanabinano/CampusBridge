@@ -8,7 +8,8 @@ import {
   ClipboardList,
   FileEdit,
   PenLine,
-  Plus
+  Plus,
+  Sparkles
 } from '@lucide/vue'
 import { useBrowsing } from '@/stores/browsing'
 import { useDiscoverySearch } from '@/stores/discoverySearch'
@@ -91,6 +92,7 @@ const primaryLinks = computed(() => [
 ])
 
 const layout = computed(() => route.meta.layout)
+const campusHome = computed(() => route.name === 'home' && !search.keyword)
 const editor = computed(() => layout.value === 'task-editor' || layout.value === 'post-editor')
 
 // 只在第一次展开时记录居中留白，后续内容从原位置向下延伸。
@@ -137,6 +139,7 @@ function handlePublish(command: string) {
     'user-shell--editor': editor,
     'user-shell--post-editor': layout === 'post-editor',
     'user-shell--search': !!search.keyword,
+    'user-shell--campus': campusHome,
     'user-shell--profile': layout === 'profile',
     'user-shell--post': layout === 'post',
     'user-shell--detail': layout === 'task-detail',
@@ -168,9 +171,13 @@ function handlePublish(command: string) {
           </nav>
         </div>
 
-        <GlobalSearch class="site-header__search" />
+        <GlobalSearch v-if="!campusHome" class="site-header__search" />
 
         <nav class="site-header__right" aria-label="个人导航">
+          <router-link v-if="campusHome && !session.identity && router.hasRoute('assistant')" class="guest-assistant"
+            :to="{ name: 'assistant' }" aria-label="AI 助手">
+            <Sparkles :size="15" aria-hidden="true" /><span>AI 助手</span>
+          </router-link>
           <el-dropdown
             v-if="router.hasRoute('task-publish') || router.hasRoute('post-publish')"
             trigger="click"
@@ -506,5 +513,73 @@ function handlePublish(command: string) {
 }
 @media (max-height: 520px) {
   .user-shell .app-main:has(> .unavailable, > .verification-gate) { margin-block: 16px; }
+}
+
+.user-shell--campus { background: #f7f7f8; }
+.user-shell--campus .app-main {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.user-shell--campus .site-header {
+  position: absolute;
+  inset: 0 0 auto;
+  background: none;
+  backdrop-filter: none;
+  border: 0;
+}
+.user-shell--campus .site-header__inner {
+  width: 100%;
+  padding: 12px clamp(20px, 2.6vw, 48px);
+  grid-template-columns: 1fr auto;
+  --brand-logo-scale: .81;
+  --group-gap: clamp(18px, 2.4vw, 40px);
+}
+.user-shell--campus .site-brand { filter: brightness(0) invert(1); --brand-wordmark-display: block; }
+.user-shell--campus .site-brand :deep(.brand-logo__mark) { display: none; }
+.user-shell--campus .main-nav__link {
+  font-size: 14px;
+  background: transparent;
+  font-weight: 560;
+  text-shadow: 0 1px 7px #21132a55;
+  color: white;
+  border-radius: 20px;
+}
+.user-shell--campus .main-nav__link:hover { background: #ffffff25; }
+.user-shell--campus .site-header__right { gap: 10px; }
+.guest-assistant {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 18px;
+  padding: 6px 10px;
+  font-size: 14px;
+  font-weight: 550;
+  color: #fff;
+  text-shadow: 0 1px 7px #130c17b5;
+}
+.guest-assistant:hover { background: #27122d38; }
+.user-shell--campus :is(.publish-cta, .login-cta) {
+  height: 34px;
+  padding-inline: 14px;
+  color: white;
+  border: 1px solid #ffffff40;
+  background: #27122d24;
+  backdrop-filter: blur(14px);
+  border-radius: 32px;
+}
+.user-shell--campus :is(.publish-cta, .login-cta):hover { background: #27122d50; }
+.user-shell--campus .publish-cta { background: transparent; border-color: transparent; }
+@media (max-width: 640px) {
+  .user-shell--campus .site-header__inner { padding: 10px 18px; --group-gap: 8px; }
+  .guest-assistant { padding: 8px; }
+  .guest-assistant span { display: none; }
+  .user-shell--campus .site-header__left:not(.site-header__left--member) .main-nav { display: none; }
+  .user-shell--campus .site-header__right { gap: 4px; }
+  .user-shell--campus .publish-cta { padding-inline: 6px; }
+  .user-shell--campus .publish-cta svg:not(.publish-cta__caret) { display: block; }
 }
 </style>
