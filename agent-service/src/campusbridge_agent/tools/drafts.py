@@ -46,12 +46,13 @@ from campusbridge_agent.tools.common import (
 from campusbridge_agent.tools.state import (
     BusinessRuntime,
     ToolState,
+    ToolUpdates,
     locked_reference,
     parallel_calls,
 )
 
 
-def require_publish_fields(fields: ToolData) -> None:
+def missing_publish_fields(fields: ToolData) -> list[str]:
     required_keys = [
         to_camel(field.name)
         for field in attrs.fields(CreateTaskRequest)
@@ -61,9 +62,11 @@ def require_publish_fields(fields: ToolData) -> None:
         required_keys.append("rewardAmount")
     if fields.get("rewardType") == RewardType.OFFLINE:
         required_keys.append("rewardDescription")
-    missing = [
-        key for key in required_keys if fields.get(key) is None or not str(fields[key]).strip()
-    ]
+    return [key for key in required_keys if fields.get(key) is None or not str(fields[key]).strip()]
+
+
+def require_publish_fields(fields: ToolData) -> None:
+    missing = missing_publish_fields(fields)
     if missing:
         raise invalid("请先补充任务字段 " + "、".join(missing))
 
@@ -82,9 +85,17 @@ def parallel_drafts(runtime: BusinessRuntime) -> bool:
 
 
 def select_draft(runtime: BusinessRuntime, draft: TaskDraftView, result: ToolData) -> Command[str]:
+    fields = editable_fields(draft)
+    card: ToolData = {
+        "draftId": required(draft.id),
+        "draftVersion": draft.draft_version,
+        "fields": fields,
+        "missingRequiredFields": list(missing_publish_fields(fields)),
+    }
     return tool_result(
         runtime,
         result,
+        card=("TaskDraftEditor", card),
         active_draft_id=required(draft.id),
         active_draft_version=draft.draft_version,
     )
@@ -228,10 +239,18 @@ def draft_tools(business: BusinessApi) -> list[BusinessTool]:
             return show_draft(runtime, latest)
         return select_draft(runtime, saved, draft_lock(saved))
 
-    def finish_draft(runtime: BusinessRuntime, draft_id: int, result: ToolData) -> Command[str]:
+    def finish_draft(
+        runtime: BusinessRuntime, draft_id: int, result: ToolData, *, published: bool = False
+    ) -> Command[str]:
+        updates: ToolUpdates = {}
         if runtime.state.get("active_draft_id") == draft_id:
-            return tool_result(runtime, result, active_draft_id=None, active_draft_version=None)
-        return tool_result(runtime, result)
+            updates.update(active_draft_id=None, active_draft_version=None)
+        task_id = result.get("id")
+        if published and type(task_id) is int:
+            return tool_result(
+                runtime, result, card=("TaskCard", {**result, "taskId": task_id}), **updates
+            )
+        return tool_result(runtime, result, **updates)
 
     @tool
     async def publish_task(
@@ -269,6 +288,7 @@ def draft_tools(business: BusinessApi) -> list[BusinessTool]:
                 reward_type=published.reward_type,
                 reward_amount=published.reward_amount,
             ),
+            published=True,
         )
 
     @tool

@@ -257,7 +257,9 @@ def matching_tools(business: BusinessApi) -> list[BusinessTool]:
         candidates = await call(
             context, list_applications.asyncio_detailed(client=business.client, task_id=task_id)
         )
-        return tool_result(runtime, task_page(task_id, candidates, page, size, candidate_view))
+        result = task_page(task_id, candidates, page, size, candidate_view)
+        card: ToolData = {"taskId": task_id, "applicants": result["items"]}
+        return tool_result(runtime, result, card=("ApplicantComparison", card))
 
     @tool
     async def select_task_applicant(

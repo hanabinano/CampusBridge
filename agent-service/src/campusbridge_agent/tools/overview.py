@@ -118,16 +118,20 @@ def overview_tools(business: BusinessApi) -> list[BusinessTool]:
                 public_reviews.asyncio_detailed(client=business.client, user_id=user_id, size=5),
             ),
         )
+        public = {
+            **public_profile(profile),
+            **json_fields(
+                following_count=profile.following_count,
+                follower_count=profile.follower_count,
+                mutual_follow=profile.mutual_follow,
+            ),
+        }
+        summary = reputation(profile)
         return tool_result(
             runtime,
             {
-                **public_profile(profile),
-                **json_fields(
-                    following_count=profile.following_count,
-                    follower_count=profile.follower_count,
-                    mutual_follow=profile.mutual_follow,
-                ),
-                "reviewSummary": reputation(profile),
+                **public,
+                "reviewSummary": summary,
                 "recentReviews": [
                     {
                         **review_summary(item),
@@ -139,6 +143,7 @@ def overview_tools(business: BusinessApi) -> list[BusinessTool]:
                     for item in or_else(reviews.items, [])[:5]
                 ],
             },
+            card=("UserCreditBadge", {**public, **summary}),
         )
 
     @tool

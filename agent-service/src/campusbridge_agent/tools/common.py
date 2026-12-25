@@ -1,9 +1,10 @@
 import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Concatenate, Protocol, Unpack
+from uuid import uuid4
 
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import BaseTool
@@ -22,6 +23,7 @@ from campusbridge_agent.tools.state import (
     ToolState,
     ToolUpdates,
 )
+from campusbridge_agent.ui.catalog import CATALOG, surface_operations
 
 PRIVATE_KEYS = {
     "email",
@@ -117,19 +119,31 @@ def model_output(value: JsonValue) -> str:
 
 
 def tool_result(
-    runtime: BusinessRuntime, data: ToolData, **updates: Unpack[ToolUpdates]
+    runtime: BusinessRuntime,
+    data: ToolData,
+    *,
+    card: tuple[str, ToolData] | None = None,
+    **updates: Unpack[ToolUpdates],
 ) -> Command[str]:
+    """Project a business result once; the model need not re-type IDs or rewards."""
     assert runtime.tool_call_id is not None
+    message = ToolMessage(model_output(data), tool_call_id=runtime.tool_call_id)
+    if card is None:
+        return Command(update={**updates, "messages": [message]})
+
+    name, values = card
+    schema = CATALOG["components"][name]
+    fields = {key: clipped(values[key]) for key in schema["properties"] if key in values}
+    if any(fields.get(key) is None for key in schema["required"]):
+        return Command(update={**updates, "messages": [message]})
+    surface_id = f"record_{uuid4().hex}"
+    root: ToolData = {"id": "root", "component": name}
+    for key in fields:
+        root[key] = {"path": f"/{key}"}
+    operations = surface_operations(surface_id, [root], fields)
+    message.response_metadata.update(surfaceId=surface_id, createdAt=datetime.now(UTC).isoformat())
     return Command(
-        update={
-            **updates,
-            "messages": [
-                ToolMessage(
-                    model_output(data),
-                    tool_call_id=runtime.tool_call_id,
-                )
-            ],
-        }
+        update={**updates, "messages": [message], "ui_surfaces": {surface_id: operations}}
     )
 
 

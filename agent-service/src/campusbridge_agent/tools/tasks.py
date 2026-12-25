@@ -144,11 +144,13 @@ def task_reference(task: TaskDetailView) -> ActiveTaskContext:
 
 
 def task_result(runtime: BusinessRuntime, result: ToolData, ref: ActiveTaskContext) -> Command[str]:
+    name = "FulfillmentTracker" if "submissions" in result else "TaskCard"
+    card = (name, {**result, "taskId": ref["task_id"], "proofId": ref.get("proof_id")})
     if runtime.context.selection.task_id not in (None, ref["task_id"]) or parallel_calls(
         runtime, {"get_task_detail", "get_fulfillment_detail"}
     ):
-        return tool_result(runtime, result)
-    return tool_result(runtime, result, active_task_context=ref)
+        return tool_result(runtime, result, card=card)
+    return tool_result(runtime, result, card=card, active_task_context=ref)
 
 
 def terms_notice(context: AgentRuntimeContext, task: TaskDetailView) -> str:
@@ -170,7 +172,7 @@ def task_tools(business: BusinessApi) -> list[BusinessTool]:
         page: Page = 1,
         size: Size = 5,
     ) -> Command[str]:
-        """按关键词、品类、校区和报酬搜索未过招募截止时间的公开任务。"""
+        """搜索公开任务并自动展示任务列表卡。size 控制卡片条数，无需再调用 show_ui。"""
         response = await business.call(
             runtime.context,
             list_tasks.asyncio_detailed(
@@ -184,7 +186,8 @@ def task_tools(business: BusinessApi) -> list[BusinessTool]:
                 size=size,
             ),
         )
-        return tool_result(runtime, paged(response, task_card, size=size))
+        result = paged(response, task_card, size=size)
+        return tool_result(runtime, result, card=("TaskList", result))
 
     @tool
     async def get_task_detail(task_id: PositiveId, runtime: BusinessRuntime) -> Command[str]:

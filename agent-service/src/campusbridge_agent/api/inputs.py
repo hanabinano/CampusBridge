@@ -108,7 +108,7 @@ async def prepare_resume(
     if replay is not None:
         return [], context, replay
     resolved = entry.model_copy(
-        update={"status": "resolved", "payload": {"decisions": [{"type": decision}]}}
+        update={"status": "resolved", "payload": {"decisions": [{"type": decision.value}]}}
     )
     return [resolved], context, None
 

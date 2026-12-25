@@ -187,6 +187,10 @@ async def test_profile_reuses_homepage_summary_and_fetches_only_recent_reviews(a
     result = next(json.loads(e["content"]) for e in events if e["type"] == "TOOL_CALL_RESULT")
     assert result["reviewSummary"] == summary
     assert result["recentReviews"][0]["comment"] == "准时"
+    event = next(e for e in events if e["type"] == "ACTIVITY_SNAPSHOT")
+    ops = event["content"]["a2ui_operations"]
+    assert ops[1]["updateComponents"]["components"][0]["component"] == "UserCreditBadge"
+    assert ops[2]["updateDataModel"]["value"] == {"userId": 202, "nickname": "同学乙", **summary}
 
 
 async def test_own_overview_reuses_profile_reputation_without_extra_queries(agent):

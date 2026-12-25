@@ -60,6 +60,8 @@ class SkillCatalog:
                 return "找不到该技能。"
             if reference_file is None:
                 return self.skills[skill_name]
-            return self.references[skill_name].get(reference_file, "找不到该参考文件。")
+            # SKILL.md links include the references/ directory. Only consult the in-memory index.
+            name = reference_file.removeprefix("references/")
+            return self.references[skill_name].get(name, "找不到该参考文件。")
 
         return load_skill
