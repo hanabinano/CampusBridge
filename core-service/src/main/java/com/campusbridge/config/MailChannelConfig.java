@@ -20,14 +20,25 @@ import org.springframework.web.client.RestClient;
 @Configuration
 @Slf4j
 public class MailChannelConfig {
+    private static RestClient.Builder mailClient() {
+        var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(3)).build());
+        factory.setReadTimeout(Duration.ofSeconds(10));
+        return RestClient.builder().requestFactory(factory);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "campusbridge.mail.channel", havingValue = "resend")
+    EmailSender resendMail(@Value("${campusbridge.mail.resend-api-key:}") String key,
+                           @Value("${campusbridge.mail.from:}") String from) {
+        return new ResendEmailSender(mailClient().build(), key, from);
+    }
+
     @Bean
     @ConditionalOnProperty(name = "campusbridge.mail.channel", havingValue = "http", matchIfMissing = true)
     EmailSender httpMail(@Value("${campusbridge.mail.api-base:}") String base,
                          @Value("${campusbridge.mail.api-key:}") String key) {
-        var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(3)).build());
-        factory.setReadTimeout(Duration.ofSeconds(10));
-        var client = RestClient.builder().baseUrl(base).requestFactory(factory).build();
+        var client = mailClient().baseUrl(base).build();
         return (address, subject, text) -> {
             if (base.isBlank() || key.isBlank()) {
                 throw new IllegalStateException("邮件 API 未配置");

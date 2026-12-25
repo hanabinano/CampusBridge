@@ -17,7 +17,7 @@ CampusBridge 1.0 采用前后端分离的模块化单体架构。任务流转、
 | 持久化 | MyBatis-Plus、MySQL 9.7 LTS / InnoDB、Flyway | 单表 CRUD 与分页使用框架内置能力；行锁、原子条件更新与多表聚合使用显式 SQL；结构演进由 Flyway 启动时自动执行 |
 | 文本检查 | `sensitive-word`（自定义词库封装） | 关闭默认内置大词库，按红线直拦、联系方式、疑似待审拆分自定义词库与白名单 |
 | 文件存储 | 本地文件系统持久卷 + MySQL 元数据 | 文件模块统一校验图片、生成路径、受权输出并处理事务回滚清理 |
-| 邮件投递 | 邮件通道抽象（HTTP 邮件 API / SMTP / 本地日志） | 投递注册、忘密与换绑验证码，通过配置切换渠道 |
+| 邮件投递 | 邮件通道抽象（Resend / HTTP 邮件 API / SMTP / 本地日志） | 投递注册、忘密与换绑验证码，通过配置切换渠道 |
 | 调度与实时通道 | Spring `@Scheduled`、SSE（通知）、WebSocket（私聊） | 定时扫描任务超时与到期封禁恢复；提交后异步写入通知并经 SSE 推送；私聊 HTTP 写库 + WebSocket 实时送达 |
 | 接口描述 | Springdoc OpenAPI（Code-First） | 从控制器与请求/响应模型自动导出统一契约，保证运行时文档与仓库 `openapi.yaml` 一致 |
 

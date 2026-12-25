@@ -58,11 +58,16 @@ cp deploy/demo-files/* core-service/runtime/uploads/demo/
 | `CAMPUSBRIDGE_SESSION_COOKIE_SECURE` | 控制 `CB-REFRESH` 与 `XSRF-TOKEN` 的 `Secure` 属性，默认 `true`，仅本地 HTTP 联调或测试设为 `false` |
 | `JWT_SECRET` | 至少 32 字节的 JWT 签名密钥（访问令牌 15 分钟，刷新会话 7 天） |
 | `CAMPUSBRIDGE_IDENTITY_SECRET` | 实名材料加密与学号查重派生密钥，须持久保存；演示库须使用配套演示密钥，独立数据集使用独立密钥 |
-| `CAMPUSBRIDGE_MAIL_CHANNEL` | 邮件通道：`http`（默认）、`smtp` 或 `log`（本地与测试环境默认 `log`） |
+| `CAMPUSBRIDGE_MAIL_CHANNEL` | 可选 `resend`、`http`（默认）、`smtp` 或 `log`（本地模板与测试环境默认 `log`） |
+| `RESEND_API_KEY`、`CAMPUSBRIDGE_MAIL_FROM` | 仅 `resend` 通道使用。密钥建议仅授权指定域名发信，发件人使用已验证域名，例如 `CampusBridge <no-reply@example.test>` |
 | `CAMPUSBRIDGE_MAIL_API_BASE`、`CAMPUSBRIDGE_MAIL_API_KEY` | HTTP 邮件投递服务根地址与 Bearer 凭据（调用 `POST /mail/send`） |
 | `SMTP_HOST`、`SMTP_PORT`、`SMTP_USERNAME`、`SMTP_PASSWORD` | SMTP 主机、SSL 端口（默认 `465`）、发件账号与授权密码 |
 | `FILE_STORAGE_ROOT` | 本地上传根目录，本机默认 `./runtime/uploads`，容器内为 `/app/uploads` |
 | `SERVER_PORT`、`FORWARD_HEADERS_STRATEGY` | 监听端口与代理转发头策略（直连 `none`，反代网关 `framework`） |
+
+注册、重置密码和换绑邮箱共用邮件通道。启用 `resend` 后须同时提供密钥和发件人，否则服务拒绝启动。应用直接调用 [Resend 发送接口](https://resend.com/docs/api-reference/emails/send-email)。仅当响应成功且带有邮件编号时，接口才报告已受理。发送失败时沿用原有的验证码释放与配额恢复逻辑。
+
+本地联调前检查 `application-local.yml` 中的 `campusbridge.mail.channel`。如使用本地模板，可将该项改为 `resend` 并通过 Java 进程环境注入上述两个变量。使用 [Resend 测试地址](https://resend.com/docs/dashboard/emails/send-test-emails) `delivered+signup@resend.dev` 模拟成功投递。测试地址无法验证个人邮箱的收件箱或垃圾邮件分类。
 
 备份数据库与上传目录时须保持同一恢复点并妥善保存实名密钥；恢复后核对文件引用、磁盘字节与权限校验。
 

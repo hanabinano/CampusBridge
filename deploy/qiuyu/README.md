@@ -36,8 +36,21 @@ git push origin feat/web-agent
 
 - GitHub 的 `qiuyu-web` 环境保存 `QIYU_DEPLOY_HOST`、`QIYU_KNOWN_HOSTS` 和 `QIYU_DEPLOY_SSH_KEY`。主机公钥别名为 `campusbridge-qiuyu-production`。私钥对应主机专用用户 `cb-qiuyu-ci` 的受限公钥。
 - 主机 `.env` 权限为 `0600`。数据库密码 `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD` 和 `AGENT_POSTGRES_PASSWORD` 分别生成，另设独立的 `JWT_SECRET` 和 `CAMPUSBRIDGE_IDENTITY_SECRET`。保留原有身份密钥，已存实名材料依赖它。勿直接更换已有数据库卷对应的密码。
-- `MAIN_AGENT` 只传入 Agent，格式见[助手配置说明](../../docs/agent/web-client.md)。健康接口验证存储和 Java 连通性，真实模型需要登录并发送查询验证。注册、找回密码和换绑邮箱还需要 `CAMPUSBRIDGE_MAIL_API_BASE` 与 `CAMPUSBRIDGE_MAIL_API_KEY`。
+- `MAIN_AGENT` 只传入 Agent，格式见[助手配置说明](../../docs/agent/web-client.md)。健康接口验证存储和 Java 连通性，真实模型需要登录并发送查询验证。
+- 注册、找回密码和换绑邮箱共用 Java 邮件通道。独立站在主机私有 `.env` 中设置 `CAMPUSBRIDGE_MAIL_CHANNEL=resend`、`CAMPUSBRIDGE_MAIL_FROM="CampusBridge <no-reply@qiuyu.online>"` 和 `RESEND_API_KEY`。建议使用只允许已验证域名发信的密钥。未指定通道时保留原有的 `http` 配置，使用 `CAMPUSBRIDGE_MAIL_API_BASE` 与 `CAMPUSBRIDGE_MAIL_API_KEY`。
 - 宿主机 [Nginx 站点](nginx/site.conf) 使用独立证书和 Certbot webroot `/var/www/campusbridge-qiuyu`。首次签发可用 [HTTP 配置](nginx/bootstrap.conf)。正式配置修改后先运行 `nginx -t`，通过后再重载。登录、验证码和 Agent 运行请求按来源地址限流。
+
+### 更新发件配置
+
+发布流程只更新镜像。首次启用 Resend 时应同步本目录的 `compose.yaml` 到部署目录，并确认业务镜像已支持该通道。在主机更新私有 `.env` 后，执行以下命令使业务容器读取新配置。不要把密钥写入 Git、镜像构建参数或终端历史。
+
+```sh
+cd /opt/campusbridge-qiuyu
+docker compose --env-file .env --env-file state/current.env config --quiet
+docker compose --env-file .env --env-file state/current.env up -d --no-deps --wait core-service
+```
+
+用 [Resend 官方测试地址](https://resend.com/docs/dashboard/emails/send-test-emails) 验证发码及投递状态。健康接口不主动发送邮件。回退到不支持 `resend` 的业务镜像前先恢复对应的邮件通道配置。
 
 ## 巡检与恢复
 

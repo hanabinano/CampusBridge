@@ -61,6 +61,8 @@ campusbridge:
     channel: ${CAMPUSBRIDGE_MAIL_CHANNEL:http}
     api-base: ${CAMPUSBRIDGE_MAIL_API_BASE:}
     api-key: ${CAMPUSBRIDGE_MAIL_API_KEY:}
+    resend-api-key: ${RESEND_API_KEY:}
+    from: ${CAMPUSBRIDGE_MAIL_FROM:}
 
 server:
   servlet:

@@ -63,7 +63,13 @@ public class EmailCodesImpl implements EmailCodes {
             throw new RateLimitException(ErrorCode.EMAIL_CODE_RATE_LIMITED, result);
         }
         try {
-            sender.send(email, "CampusBridge 邮箱验证码", "验证码 " + code + "，有效期十分钟。");
+            String action = switch (purpose) {
+                case REGISTER -> "注册账号";
+                case RESET_PASSWORD -> "重置密码";
+                case CHANGE_EMAIL -> "换绑邮箱";
+            };
+            sender.send(email, "CampusBridge " + action + "验证码",
+                    "验证码 " + code + "，用于" + action + "，有效期十分钟。\n\n请勿将验证码告诉他人。若非本人操作，请忽略此邮件。");
         } catch (RuntimeException ex) {
             store.release(pending);
             throw new BusinessException(ErrorCode.EMAIL_SEND_FAILED, ex);
