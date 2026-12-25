@@ -85,6 +85,7 @@ const primaryLinks = computed(() => [
   { name: 'home', label: '发现', count: 0 },
   ...(session.identity ? [
     { name: 'my-tasks', label: '我的任务', count: overview.pending },
+    { name: 'assistant', label: 'AI 助手', count: 0 },
     { name: 'messages', label: '消息', count: inbox.messages + inbox.notifications }
   ] : [])
 ])
@@ -117,7 +118,7 @@ const activeSection = computed(() => {
     const source = typeof back === 'string' ? back : referrer
     const from = source ? router.resolve(source).meta : undefined
     if (from?.layout === 'messages' || from?.layout === 'thread') return 'messages'
-    if (from?.section === 'my-tasks' || from?.section === 'account') return from.section
+    if (from?.section === 'my-tasks' || from?.section === 'account' || from?.section === 'assistant') return from.section
   }
   return search.keyword && section === 'home' ? undefined : section
 })
@@ -221,6 +222,17 @@ function handlePublish(command: string) {
 
 .user-shell--tasks {
   min-height: 100dvh;
+}
+
+.app-main:has(> .assistant-page) {
+  padding: 0;
+  margin-block: 12px;
+  flex: none;
+  max-width: 1140px;
+  overflow: hidden;
+}
+@media (max-width: 900px) {
+  .app-main:has(> .assistant-page) { margin-block: 0; }
 }
 :is(.user-shell--search, .user-shell--profile) .app-main {
   flex: 1;
@@ -462,7 +474,8 @@ function handlePublish(command: string) {
     grid-row: 2;
     justify-self: center;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
     width: min(100%, 520px);
   }
   .main-nav__link { padding-inline: 6px; }

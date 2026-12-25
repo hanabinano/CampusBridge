@@ -3,7 +3,8 @@ WORKDIR /workspace
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build
+ARG VITE_WEB_AGENT=false
+RUN VITE_WEB_AGENT=$VITE_WEB_AGENT npm run build
 
 FROM nginx:stable-alpine
 COPY dist-nginx.conf /etc/nginx/conf.d/default.conf

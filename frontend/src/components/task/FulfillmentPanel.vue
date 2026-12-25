@@ -146,6 +146,10 @@ watch([elapsed, pending], ([expired, current], [wasExpired, old]) => {
             <ChatStartButton v-if="task.id" :peer-id="peer.id" :context="{ type: 'TASK', id: task.id }" link />
           </template>
           <TaskReward :type="task.rewardType" :amount="task.rewardAmount" />
+          <router-link v-if="task.id && router.hasRoute('assistant')" class="action-link"
+            :to="{ name: 'assistant', query: { taskId: task.id, termsVersion: task.termsVersion } }">
+            问助手
+          </router-link>
         </div>
       </div>
       <div class="progress">

@@ -2,6 +2,7 @@
 import StatusBanner from '@/components/shared/StatusBanner.vue'
 import { announceChange } from '@/composables/tabChanges'
 import { useBrowsing } from '@/stores/browsing'
+import { useSessionStore } from '@/stores/session'
 import HelpTip from '@/components/shared/HelpTip.vue'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -37,6 +38,7 @@ const emit = defineEmits<{ loaded: [] }>()
 const route = useRoute()
 const router = useRouter()
 const browsing = useBrowsing()
+const session = useSessionStore()
 const id = computed(() => props.taskId)
 const showNavigation = computed(() => !props.embedded && (!browsing.wide || route.name === 'task-candidates'))
 const { data: task, loading, error, notFound, load } = useRequest<Schema<'TaskDetailView'>>()
@@ -165,6 +167,10 @@ watch(candidates, () => emit('loaded'))
               </span>
               <span v-if="task.status === 'CANCELLED' && task.cancellationReason">{{ cancellationReasons[task.cancellationReason] }}</span>
               <span v-if="task.category" class="category-chip">{{ taskCategories[task.category] }}</span>
+              <router-link v-if="session.identity && router.hasRoute('assistant')" class="action-link"
+                :to="{ name: 'assistant', query: { taskId: id, termsVersion: task.termsVersion } }">
+                问助手
+              </router-link>
               <time
                 v-if="task.createdAt"
                 :datetime="task.createdAt"

@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import type { useSessionStore } from '@/stores/session'
 import { useInboxStore } from '@/stores/inbox'
 import UserLayout from '@/layouts/UserLayout.vue'
@@ -15,7 +15,7 @@ declare module 'vue-router' {
     auth?: boolean
     admin?: boolean
     title?: string
-    section?: 'home' | 'my-tasks' | 'messages' | 'account'
+    section?: 'home' | 'my-tasks' | 'messages' | 'account' | 'assistant'
     inheritSection?: boolean
     layout?: 'profile' | 'post' | 'post-editor' | 'desk' | 'dispute' | 'task-detail' | 'task-editor' | 'messages' | 'thread'
   }
@@ -24,6 +24,13 @@ declare module 'vue-router' {
 export function safeRedirect(value: unknown, fallback = '/') {
   return typeof value === 'string' && /^\/(?![/\\])/.test(value) ? value : fallback
 }
+
+// The core-only deployment does not expose /api/agent.
+const assistantRoutes: RouteRecordRaw[] = import.meta.env.VITE_WEB_AGENT === 'false' ? [] : [{
+  path: 'assistant/:threadId([A-Za-z0-9_-]+)?', name: 'assistant',
+  component: () => import('@/views/assistant/AssistantView.vue'),
+  meta: { auth: true, title: 'AI 助手', section: 'assistant' }
+}]
 
 export function createCampusRouter(session: ReturnType<typeof useSessionStore>) {
   const router = createRouter({
@@ -40,6 +47,7 @@ export function createCampusRouter(session: ReturnType<typeof useSessionStore>) 
             meta: { title: '发现', section: 'home' }
           },
           { path: 'home', redirect: '/workspace' },
+          ...assistantRoutes,
           ...accountRoutes, ...taskRoutes, ...communityRoutes, ...notificationRoutes, ...chatRoutes
         ]
       },

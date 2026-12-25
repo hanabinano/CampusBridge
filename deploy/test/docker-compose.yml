@@ -74,7 +74,10 @@ services:
         condition: service_healthy
 
   frontend:
-    build: ../../frontend
+    build:
+      context: ../../frontend
+      args:
+        VITE_WEB_AGENT: "true"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]

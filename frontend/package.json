@@ -13,13 +13,17 @@
     "typecheck": "vue-tsc --noEmit",
     "check:api": "npm run gen:api -- --check",
     "test:browser": "npm run build && tsx --test --test-concurrency=3 verification/browser/*.test.ts",
-    "test:components": "tsx --test verification/components/*.test.ts"
+    "test:components": "tsx --test verification/components/*.test.ts",
+    "test:assistant:live": "tsx verification/live/assistant.ts"
   },
   "dependencies": {
+    "@ag-ui/client": "1.0.5",
+    "@ag-ui/core": "1.0.5",
     "@lucide/vue": "^1.88.0",
     "@microsoft/fetch-event-source": "^2.0.1",
     "axios": "^1.22.0",
     "element-plus": "^2.14.9",
+    "marked": "18.4.4",
     "pinia": "^3.0.4",
     "vue": "^3.5.13",
     "vue-router": "^4.5.1"
