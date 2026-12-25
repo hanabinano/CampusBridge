@@ -1,0 +1,140 @@
+name: Publish Web Agent
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  images:
+    name: Build and push three checked images
+    if: >-
+      github.repository == 'hanabinano/CampusBridge' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/feat/web-agent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      core: ${{ steps.core.outputs.digest }}
+      frontend: ${{ steps.frontend.outputs.digest }}
+      agent: ${{ steps.agent.outputs.digest }}
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Authenticate to GitHub Container Registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Publish core-service
+        id: core
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ./core-service
+          push: true
+          tags: ghcr.io/hanabinano/campusbridge-qiuyu-core-service:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=qiuyu-core-service
+          cache-to: type=gha,mode=max,scope=qiuyu-core-service,ignore-error=true
+
+      - name: Publish frontend
+        id: frontend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ./frontend
+          build-args: VITE_WEB_AGENT=true
+          push: true
+          tags: ghcr.io/hanabinano/campusbridge-qiuyu-frontend:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=qiuyu-frontend
+          cache-to: type=gha,mode=max,scope=qiuyu-frontend,ignore-error=true
+
+      - name: Publish agent-service
+        id: agent
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ./agent-service
+          push: true
+          tags: ghcr.io/hanabinano/campusbridge-qiuyu-agent-service:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=qiuyu-agent-service
+          cache-to: type=gha,mode=max,scope=qiuyu-agent-service,ignore-error=true
+
+      - name: Sign out of GHCR
+        if: always()
+        run: docker logout ghcr.io
+
+  release:
+    name: Deploy to campusbridge.qiuyu.online
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: qiuyu-web
+      url: https://campusbridge.qiuyu.online
+    concurrency:
+      group: campusbridge-qiuyu-release
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+      deployments: write
+    steps:
+      - name: Refuse to replace a newer branch revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/feat/web-agent" --jq .object.sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "A newer revision is present. Only the branch tip may be deployed." >&2
+            exit 1
+          fi
+      - name: Send immutable digests to the restricted release command
+        env:
+          DEPLOY_HOST: ${{ secrets.QIYU_DEPLOY_HOST }}
+          DEPLOY_KEY: ${{ secrets.QIYU_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.QIYU_KNOWN_HOSTS }}
+          CORE: ${{ needs.images.outputs.core }}
+          FRONTEND: ${{ needs.images.outputs.frontend }}
+          AGENT: ${{ needs.images.outputs.agent }}
+          REGISTRY_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$dir/id_ed25519"
+          printf '%s\n' "$KNOWN_HOSTS" > "$dir/known_hosts"
+          unset DEPLOY_KEY KNOWN_HOSTS
+          for digest in "$CORE" "$FRONTEND" "$AGENT"; do
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
+          done
+          printf '%s\n' "$GITHUB_SHA" "$CORE" "$FRONTEND" "$AGENT" "$GITHUB_ACTOR" "$REGISTRY_TOKEN" |
+            ssh -T -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes -o HostKeyAlias=campusbridge-qiuyu-production \
+              -o UserKnownHostsFile="$dir/known_hosts" -o ConnectTimeout=25 \
+              -o ServerAliveInterval=20 -o ServerAliveCountMax=4 \
+              -i "$dir/id_ed25519" "cb-qiuyu-ci@$DEPLOY_HOST" \
+              2> >(sed -E 's/(unable to resolve host) [^:]+:/\1 [host]:/' >&2)
+      - name: Check the public web page, business API and Agent from outside the host
+        run: |
+          set -euo pipefail
+          site=https://campusbridge.qiuyu.online
+          curl -fsS --max-time 20 --retry 3 "$site/assistant" | grep 'id="app"' >/dev/null
+          curl -fsS --max-time 20 --retry 3 "$site/api/v1/content?size=1" | jq -e '.code == "SUCCESS"' >/dev/null
+          curl -fsS --max-time 20 --retry 3 "$site/api/agent/v1/health" |
+            jq -e '.data | .status == "UP" and .postgres and .pgvector and .businessService' >/dev/null
+          echo "Verified [campusbridge.qiuyu.online]($site) at $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"

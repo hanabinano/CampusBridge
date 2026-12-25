@@ -150,10 +150,18 @@ services:
       retries: 8
 
 networks:
+  # The shared host has exhausted Docker's default address pools.
+  default:
+    ipam:
+      config: [{subnet: "10.237.184.0/28"}]
   business-data:
     internal: true
+    ipam:
+      config: [{subnet: "10.237.184.16/28"}]
   agent-data:
     internal: true
+    ipam:
+      config: [{subnet: "10.237.184.32/28"}]
 
 volumes:
   mysql-data:

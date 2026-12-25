@@ -144,6 +144,7 @@ jobs:
         working-directory: agent-service
         run: uv run --locked pytest tests/evals
       - name: Build agent image
+        if: github.ref != 'refs/heads/feat/web-agent' || github.event_name != 'push'
         run: docker build -t campusbridge-agent-service:ci agent-service
 
   config:
@@ -159,7 +160,7 @@ jobs:
           # actionlint 1.7.12 尚未识别 GitHub 已支持的 queue 属性。
           go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 \
             -ignore '^unexpected key "queue" for "concurrency" section\.'
-          shellcheck core-service/test-mysql.sh agent-service/test-postgres.sh .github/scripts/deploy.sh
+          shellcheck core-service/test-mysql.sh agent-service/test-postgres.sh .github/scripts/deploy.sh deploy/qiuyu/release.sh
       - name: Validate Compose files
         env:
           AGENT_POSTGRES_PASSWORD: ci-example-agent-pg-password
@@ -188,6 +189,18 @@ jobs:
           FRONTEND_IMAGE: campusbridge-frontend:ci
           AGENT_SERVICE_IMAGE: campusbridge-agent:ci
         run: python3 deploy/qiuyu/check.py
+
+  qiuyu:
+    name: Web Agent
+    needs: [changes, core-service, frontend, agent-service, config]
+    if: >-
+      success() && github.repository == 'hanabinano/CampusBridge' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/feat/web-agent'
+    permissions:
+      contents: read
+      packages: write
+      deployments: write
+    uses: ./.github/workflows/qiuyu.yml
 
   deploy:
     name: Deploy affected services
