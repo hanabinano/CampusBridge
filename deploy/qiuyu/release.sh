@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installed by the host administrator, never overwritten by a workflow.
-# Stdin only: commit ID, three GHCR digests, actor and short-lived registry token.
+# Stdin only: branch tip and three public GHCR image digests.
 set -euo pipefail
 umask 077
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -18,11 +18,6 @@ for component in "${components[@]}"; do
     [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || fail 'Invalid image digest'
     images+=("ghcr.io/hanabinano/campusbridge-qiuyu-$component@$digest")
 done
-IFS= read -r -t 30 actor
-IFS= read -r -t 30 token
-[[ "$actor" =~ ^[a-zA-Z0-9._-]+(\[bot\])?$ && ${#actor} -le 100 ]] || fail 'Invalid actor'
-[[ "$token" =~ ^[[:alnum:]_.-]{16,1024}$ ]] || fail 'Invalid registry token'
-
 exec 9>state/release.lock
 flock -w 30 9 || fail 'A release is already in progress.'
 staging=$(mktemp -d "$PWD/state/.release.XXXXXXXX")
@@ -88,11 +83,12 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 
-# Keep Docker credentials scoped to this process, even when pulling private images.
+# Read only the public fork. No GitHub credentials are sent to the host.
+tip=$(timeout 30 env GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= \
+    ls-remote --exit-code https://github.com/hanabinano/CampusBridge.git refs/heads/feat/web-agent)
+[[ "${tip%%[[:space:]]*}" == "$revision" ]] || fail 'Only the current release branch tip is allowed'
 export DOCKER_CONFIG="$staging/docker"
 mkdir -m 700 "$DOCKER_CONFIG"
-printf '%s\n' "$token" | docker login ghcr.io --username "$actor" --password-stdin >/dev/null
-unset token
 printf 'RELEASE_SHA=%s\n' "$revision" >"$next"
 for i in "${!images[@]}"; do
     image=${images[i]}
@@ -103,7 +99,6 @@ for i in "${!images[@]}"; do
         fail 'Repository or revision label mismatch'
     printf '%s=%s\n' "${keys[i]}" "$image" >>"$next"
 done
-rm -f "$DOCKER_CONFIG/config.json"
 compose "$next" config --quiet
 if [[ -s "$current" ]]; then
     echo 'Backing up the two isolated databases before migration.'
@@ -111,13 +106,14 @@ if [[ -s "$current" ]]; then
     # The database credentials are expanded only by the shell inside MySQL.
     compose "$current" exec -T mysql sh -e <<'MYSQL_DUMP' | gzip -c > "$backup/mysql.sql.gz"
 MYSQL_PWD="$MYSQL_PASSWORD" mysqldump -u "$MYSQL_USER" --no-tablespaces \
-    --single-transaction --set-gtid-purged=OFF "$MYSQL_DATABASE"
+    --single-transaction --skip-lock-tables --skip-masking-policies --set-gtid-purged=OFF "$MYSQL_DATABASE"
 MYSQL_DUMP
     gzip -t "$backup/mysql.sql.gz"
-    compose "$current" exec -T agent-postgres pg_dump -U campusbridge -Fc campusbridge_agent > "$backup/agent.dump"
+    gzip -cd "$backup/mysql.sql.gz" | grep -F -- '-- Dump completed' >/dev/null
+    compose "$current" exec -T agent-postgres pg_dump -U campusbridge -Fc campusbridge_agent </dev/null > "$backup/agent.dump"
     compose "$current" exec -T agent-postgres pg_restore --list < "$backup/agent.dump" > /dev/null
     cp "$current" "$backup/images.env"
-    mv "$backup" "backups/$(date -u +%Y%m%dT%H%M%SZ)-${revision:0:12}"
+    mv -T "$backup" "backups/$(date -u +%Y%m%dT%H%M%S%NZ)-${revision:0:12}"
 fi
 
 echo "Starting checked images for $revision"
@@ -136,6 +132,6 @@ changed=false
 # Only prune completed snapshots for this Compose project.
 mapfile -t snapshots < <(find backups -mindepth 1 -maxdepth 1 -type d -name '20*T*Z-*' -print | sort -r)
 for old in "${snapshots[@]:5}"; do
-    [[ "$old" =~ ^backups/[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$ ]] && rm -rf -- "$old"
+    [[ "$old" =~ ^backups/[0-9]{8}T[0-9]{6}([0-9]{9})?Z-[0-9a-f]{12}$ ]] && rm -rf -- "$old"
 done
 echo "Deployed and verified $revision"

@@ -18,7 +18,7 @@ CampusBridge 是校园互助应用，提供校园实名、互助任务、社区�
 | `core-service/` | Spring Boot 1.0 业务服务，源码根包为 `com.campusbridge`，按业务模块组织 |
 | `agent-service/` | Python 2.0 Agent 服务、领域技能及单元/集成/行为评测 |
 | `frontend/` | Vue 3 + Vite Web 客户端 |
-| `deploy/` | 演示数据脚本及 Docker Compose（`dev` / `test` / `prod` / `database`）配置 |
+| `deploy/` | 演示数据脚本、开发与测试配置、原生产环境及 [Web Agent 独立站部署](deploy/qiuyu/README.md) |
 | `docs/` | 1.0 核心文档、2.0 Agent 与鸿蒙架构文档、工程评审、课程材料和历史归档 |
 | `evidence/` | 课程阶段联调与答辩留存证据 |
 | `scripts/` | 演示数据灌入、答辩材料生成与辅助脚本 |

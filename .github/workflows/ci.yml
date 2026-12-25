@@ -190,7 +190,7 @@ jobs:
           AGENT_SERVICE_IMAGE: campusbridge-agent:ci
         run: python3 deploy/qiuyu/check.py
 
-  qiuyu:
+  images:
     name: Web Agent
     needs: [changes, core-service, frontend, agent-service, config]
     if: >-
@@ -199,8 +199,74 @@ jobs:
     permissions:
       contents: read
       packages: write
-      deployments: write
     uses: ./.github/workflows/qiuyu.yml
+
+  release:
+    name: Deploy to campusbridge.qiuyu.online
+    needs: images
+    if: >-
+      success() && github.repository == 'hanabinano/CampusBridge' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/feat/web-agent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: qiuyu-web
+      url: https://campusbridge.qiuyu.online
+    concurrency:
+      group: campusbridge-qiuyu-release
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - name: Refuse to replace a newer branch revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/feat/web-agent" --jq .object.sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "A newer revision is present. Only the branch tip may be deployed." >&2
+            exit 1
+          fi
+      - name: Send immutable digests to the restricted release command
+        env:
+          DEPLOY_HOST: ${{ secrets.QIYU_DEPLOY_HOST }}
+          DEPLOY_KEY: ${{ secrets.QIYU_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.QIYU_KNOWN_HOSTS }}
+          CORE: ${{ needs.images.outputs.core }}
+          FRONTEND: ${{ needs.images.outputs.frontend }}
+          AGENT: ${{ needs.images.outputs.agent }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_HOST:?Missing deployment host in qiuyu-web}"
+          : "${DEPLOY_KEY:?Missing deployment key in qiuyu-web}"
+          : "${KNOWN_HOSTS:?Missing pinned host key in qiuyu-web}"
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$dir/id_ed25519"
+          printf '%s\n' "$KNOWN_HOSTS" > "$dir/known_hosts"
+          unset DEPLOY_KEY KNOWN_HOSTS
+          for digest in "$CORE" "$FRONTEND" "$AGENT"; do
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
+          done
+          printf '%s\n' "$GITHUB_SHA" "$CORE" "$FRONTEND" "$AGENT" |
+            ssh -T -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes -o HostKeyAlias=campusbridge-qiuyu-production \
+              -o UserKnownHostsFile="$dir/known_hosts" -o ConnectTimeout=25 \
+              -o ServerAliveInterval=20 -o ServerAliveCountMax=4 \
+              -i "$dir/id_ed25519" "cb-qiuyu-ci@$DEPLOY_HOST" \
+              2> >(sed -E 's/(unable to resolve host) [^:]+:/\1 [host]:/' >&2)
+      - name: Check the public web page, business API and Agent from outside the host
+        run: |
+          set -euo pipefail
+          site=https://campusbridge.qiuyu.online
+          curl -fsS --max-time 20 --retry 3 "$site/assistant" | grep 'id="app"' >/dev/null
+          curl -fsS --max-time 20 --retry 3 "$site/api/v1/content?size=1" | jq -e '.code == "SUCCESS"' >/dev/null
+          curl -fsS --max-time 20 --retry 3 "$site/api/agent/v1/health" |
+            jq -e '.data | .status == "UP" and .postgres and .pgvector and .businessService' >/dev/null
+          echo "Verified [campusbridge.qiuyu.online]($site) at $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     name: Deploy affected services
