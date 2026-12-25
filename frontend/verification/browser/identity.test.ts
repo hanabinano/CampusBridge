@@ -29,6 +29,7 @@ browserTest('未实名用户从发布页提交材料，撤回遇审核通过时�
   await page.getByRole('link', { name: '去实名' }).click()
   await page.getByLabel('真实姓名').fill(applicant.realName)
   await page.getByLabel('学号').fill(applicant.studentNumber)
+  assert.equal(await page.getByLabel('学校').inputValue(), '河北工程大学')
   await page.getByLabel('学校').fill(applicant.school)
   await page.getByLabel('院系').fill(applicant.department)
   const submit = button(page, '提交认证申请')

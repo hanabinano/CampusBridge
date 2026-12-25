@@ -89,7 +89,7 @@ class TaskSchemaConstraintsTest extends MySqlTestSupport {
         jdbc.update("""
                 INSERT INTO tasks(requester_id,category,matching_mode,title,description,campus,location,deadline,
                     delivery_deadline,reward_type,reward_amount,completion_standard)
-                VALUES(?,'ERRAND','DIRECT_ACCEPT','Fixture','Fixture','仙林','Gate',NOW(),
+                VALUES(?,'ERRAND','DIRECT_ACCEPT','Fixture','Fixture','主校区','Gate',NOW(),
                     NOW()+INTERVAL 1 DAY,'ONLINE',10,'Deliver')
                 """, user);
         return jdbc.queryForObject("SELECT id FROM tasks WHERE requester_id=?", Long.class, user);

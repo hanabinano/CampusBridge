@@ -22,7 +22,7 @@ const verifying = computed(() => !!thread.value?.pendingApproval || (!!pending.v
 const examples = computed(() => {
   if (draftId.value) return ['检查这份草稿还缺什么，先不要修改或发布。']
   if (taskId.value) return ['帮我看看这个任务的要求和截止时间。', '查一下这个任务的履约进度。']
-  return ['帮我找两条仙林校区的跑腿任务', '鼓楼校区有哪些学习辅导任务？', '我想在仙林找人帮忙取快递']
+  return ['帮我找两条主校区的跑腿任务', '图书馆附近有哪些学习辅导任务？', '我想找人从小蓝房取快递送到三社区']
 })
 function fill(value: string) {
   text.value = value

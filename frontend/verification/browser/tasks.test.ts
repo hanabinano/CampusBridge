@@ -6,7 +6,7 @@ import { browserTest, button, conflict, formData, image, mockOpenDispute, result
 type Task = Schema<'TaskDetailView'>
 const open = {
   id: 1, title: '帮忙取件', requesterId: 4, requesterName: '小林', termsVersion: 3, status: 'OPEN', candidateCount: 0,
-  category: 'ERRAND', matchingMode: 'DIRECT_ACCEPT', campus: '仙林', location: '驿站',
+  category: 'ERRAND', matchingMode: 'DIRECT_ACCEPT', campus: '主校区', location: '驿站',
   description: '一个包裹', completionStandard: '送到门口', requiresProof: false,
   rewardType: 'ONLINE', rewardAmount: 10, escrowStatus: 'FROZEN',
   deadline: '2099-03-04T12:00:00', deliveryDeadline: '2099-03-05T12:00:00'
@@ -40,7 +40,8 @@ browserTest('新任务核对冻结额，余额不足时禁止发布，确认后�
   await page.getByLabel('任务标题').fill(open.title)
   await page.getByLabel('任务说明', { exact: true }).fill(open.description)
   await page.getByLabel('验收要求', { exact: true }).fill(open.completionStandard)
-  await page.getByText('仙林', { exact: true }).click()
+  await page.getByText('河北工程大学 · 主校区', { exact: true }).waitFor()
+  assert.equal(await page.getByRole('radiogroup', { name: '所在校区' }).count(), 0)
   await page.getByLabel('取件地点').fill(open.location)
   for (const [label, date] of [['招募截止', '2099/03/04 12:00'], ['交付截止', '2099/03/05 12:00']]) {
     const field = page.getByLabel(label + '，必填')
@@ -63,7 +64,7 @@ browserTest('新任务核对冻结额，余额不足时禁止发布，确认后�
   await page.waitForURL('/tasks/1')
   assert.deepEqual(writes, [{
     title: open.title, category: 'ERRAND', matchingMode: 'DIRECT_ACCEPT', description: open.description,
-    campus: '仙林', location: open.location, completionStandard: open.completionStandard, requiresProof: false,
+    campus: '主校区', location: open.location, completionStandard: open.completionStandard, requiresProof: false,
     deadline: open.deadline, deliveryDeadline: open.deliveryDeadline, rewardType: 'ONLINE', rewardAmount: 10
   }])
 })

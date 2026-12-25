@@ -1,6 +1,35 @@
 import assert from 'node:assert/strict'
 import { browserTest, post, result, siteUrl } from './fixture'
 
+browserTest('主校区信息流和详情展示原帖入口，旧校区链接不再发出无效筛选', async page => {
+  const url = 'https://tieba.baidu.com/p/8575480674'
+  const content = '从三社区去小蓝房怎么走？\n\n话题来源：河北工程大学吧 ' + url
+  const topic = { ...post, title: '新生取件', content, tags: ['贴吧话题', '快递'] }
+  const items = [{ ...topic, itemType: 'POST', sourceId: 1, summary: content }]
+  const requests: URL[] = []
+  await page.route('**/api/v1/content?*', route => {
+    requests.push(new URL(route.request().url()))
+    return result(route, { items, total: 1 })
+  })
+  await page.route('**/api/v1/posts/1', route => result(route, { post: topic }))
+  await page.goto('/')
+  const source = page.getByRole('link', { name: '河北工程大学吧 · 查看原帖' })
+  await page.getByText('河北工程大学 · 主校区', { exact: true }).waitFor()
+  assert.equal(await source.getAttribute('href'), url)
+  const article = page.getByRole('link', { name: '新生取件' })
+  assert.equal(await article.getAttribute('href'), '/posts/1')
+  await page.goto('/posts/1')
+  await page.getByRole('heading', { name: '新生取件', level: 2 }).waitFor()
+  assert.equal(await source.getAttribute('href'), url)
+  assert.equal(await source.getAttribute('rel'), 'noopener noreferrer')
+  assert.equal(await page.getByText(url).count(), 0)
+  await page.goto('/?view=tasks&campus=旧校区')
+  await page.getByRole('link', { name: '新生取件' }).waitFor()
+  assert.ok(requests.length >= 2)
+  assert.ok(requests.every(request => !request.searchParams.has('campus')))
+  assert.equal(await page.getByRole('group', { name: '校区' }).count(), 0)
+})
+
 browserTest('混合信息流中，同编号的任务和帖子分别保留任务链接和帖子互动', async page => {
   const items = [
     { itemType: 'TASK', sourceId: 1, status: 'OPEN', title: '帮忙搬桌子', rewardType: 'ONLINE', rewardAmount: 10 },

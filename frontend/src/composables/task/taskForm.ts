@@ -1,4 +1,5 @@
 import type { Schema } from '@/api/types'
+import { mainCampus } from '@/constants/campus'
 
 type Draft = Schema<'SaveTaskDraftRequest'>
 
@@ -13,7 +14,7 @@ export function draftFields(source: Draft = {}, reuse = false): Draft {
     matchingMode: source.matchingMode ?? defaultMatchingMode(source.category),
     title: source.title ?? '',
     description: source.description ?? '',
-    campus: source.campus ?? undefined,
+    campus: mainCampus,
     location: source.location ?? '',
     deliveryLocation: source.deliveryLocation ?? '',
     deliveryDeadline: reuse ? undefined : source.deliveryDeadline ?? undefined,
@@ -33,7 +34,7 @@ export function toDraftRequest(form: Draft): Draft {
     matchingMode: form.matchingMode || defaultMatchingMode(form.category),
     title: form.title?.trim(),
     description: form.description?.trim(),
-    campus: form.campus,
+    campus: mainCampus,
     location: form.location?.trim(),
     deliveryLocation: form.deliveryLocation?.trim() || undefined,
     deliveryDeadline: form.deliveryDeadline || undefined,

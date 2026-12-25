@@ -81,7 +81,7 @@ async function mock(page: Page, initial: Thread, replies: Thread[] = [], options
 
 browserTest('助手只在发送时建会话，保留任务版本、历史卡片、早期消息和业务链接', async page => {
   const card = surface('task9', { component: 'TaskList', items: { path: '/tasks' } }, {
-    tasks: [{ id: 9, title: '图书馆取书', rewardType: 'ONLINE', rewardAmount: 8, campus: '仙林' }]
+    tasks: [{ id: 9, title: '图书馆取书', rewardType: 'ONLINE', rewardAmount: 8, campus: '主校区' }]
   })
   const state = await mock(page, base, [{ ...base, timeline: [card], hasMore: true, nextBefore: 'before|01' }])
   await page.goto('/assistant?taskId=9&termsVersion=3')
@@ -113,10 +113,10 @@ browserTest('手机恢复澄清表单，提交后刷新审批，重复点击确�
   ] }
   const state = await mock(page, ask, [waiting(), complete])
   await page.goto(path)
-  await page.getByLabel('送达地点').fill('杜厦图书馆')
+  await page.getByLabel('送达地点').fill('主校区图书馆')
   await button(page, '提交补充信息').click()
   await page.getByText('将冻结 8 积分').waitFor()
-  assert.deepEqual(state.turns[0].resume, [{ interruptId: 'q1', status: 'resolved', payload: { destination: '杜厦图书馆' } }])
+  assert.deepEqual(state.turns[0].resume, [{ interruptId: 'q1', status: 'resolved', payload: { destination: '主校区图书馆' } }])
   await page.reload()
   const confirm = button(page, '确认执行')
   await confirm.waitFor()

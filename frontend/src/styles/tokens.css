@@ -31,7 +31,7 @@
   --transition-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
   --transition-base: 180ms cubic-bezier(0.2, 0, 0, 1);
 
-  /* 品牌主色：南大绛紫（在冷素纸与现代白底上均清亮通透） */
+  /* 品牌主色：校园紫（在冷素纸与现代白底上均清亮通透） */
   --color-brand: #7a2887;
   --color-brand-hover: #641e70;
   --color-brand-active: #4f1659;

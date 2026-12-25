@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import LimitedInput from '@/components/shared/LimitedInput.vue'
-import { campusPresets } from '@/constants/campus'
+import { campusName } from '@/constants/campus'
 import { useFilePreviews } from '@/composables/useFilePreviews'
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
 import { computed, reactive, ref, watch } from 'vue'
@@ -80,21 +80,8 @@ async function saveAvatar() {
           </el-form-item>
         </div>
 
-        <el-form-item label="常驻校区" prop="campus">
-          <div class="campus-choices" role="radiogroup" aria-label="常驻校区">
-            <button
-              v-for="option in campusPresets"
-              :key="option"
-              type="button"
-              role="radio"
-              class="campus-choice"
-              :class="{ 'is-active': values.campus === option }"
-              :aria-checked="values.campus === option"
-              @click="values.campus = option"
-            >
-              {{ option }}
-            </button>
-          </div>
+        <el-form-item label="所在校区">
+          <span>{{ campusName }}</span>
         </el-form-item>
 
         <el-form-item label="个人简介" prop="bio">
@@ -148,36 +135,6 @@ async function saveAvatar() {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 18px;
-}
-
-.campus-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.campus-choice {
-  height: 34px;
-  padding: 0 16px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  font-weight: 500;
-  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.campus-choice:hover {
-  border-color: var(--color-brand-border);
-  color: var(--color-brand);
-}
-
-.campus-choice.is-active {
-  background: var(--color-brand-soft);
-  border-color: var(--color-brand-border);
-  color: var(--color-brand);
-  font-weight: 700;
 }
 
 .profile-submit {

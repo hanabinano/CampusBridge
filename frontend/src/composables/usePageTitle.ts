@@ -1,5 +1,6 @@
 import { inject, provide, ref, watchEffect, type InjectionKey, type Ref } from 'vue'
 import { useRoute, type RouteLocationNormalizedLoaded } from 'vue-router'
+import { schoolName } from '@/constants/campus'
 
 const detailTitle: InjectionKey<Ref<string>> = Symbol('detailTitle')
 
@@ -28,7 +29,7 @@ export function useDocumentTitle() {
   provide(detailTitle, detail)
   watchEffect(() => {
     const text = detail.value || routeTitle(route)
-    document.title = text ? `${text} · CampusBridge` : 'CampusBridge 校园互助服务平台'
+    document.title = [text, 'CampusBridge', schoolName].filter(Boolean).join(' · ')
   })
 }
 

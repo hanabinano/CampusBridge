@@ -1,8 +1,10 @@
-# CampusBridge
+# CampusBridge · 河北工程大学主校区
+
+[体验 Web 版](https://campusbridge.qiuyu.online/) · [河北工程大学吧话题](https://campusbridge.qiuyu.online/?view=posts&tag=贴吧话题) · [校园资料与话题来源](docs/core/hebeu.md)
 
 CampusBridge 是校园互助应用，提供校园实名、互助任务、社区交流、私聊、站内通知和平台治理。任务可直接接单或从申请人中选定一人，双方围绕同一任务交付、验收和互评。报酬可选无偿、线下协商或线上积分托管。
 
-2.0 设计采用独立的 Python 助手服务（`agent-service/`），通过 1.0 业务接口为鸿蒙客户端提供辅助建单与履约能力。
+2.0 设计采用独立的 Python 助手服务（`agent-service/`），当前分支通过 Web 端提供辅助建单、查找任务和履约协作。
 
 ## 技术栈与模块组成
 

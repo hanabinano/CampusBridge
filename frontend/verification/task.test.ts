@@ -19,7 +19,7 @@ import { formatDateTime } from '@/composables/presentation'
 import { applicationStatuses, rewardTypes, taskCategories, taskStatuses } from '@/constants/task'
 
 const baseDraft: Schema<'SaveTaskDraftRequest'> = {
-  title: ' 代取材料 ', description: ' 在服务台领取 ', campus: '仙林', location: '图书馆',
+  title: ' 代取材料 ', description: ' 在服务台领取 ', campus: '主校区', location: '图书馆',
   completionStandard: '送到服务台', category: 'ERRAND', rewardType: 'ONLINE', rewardAmount: 10,
   deadline: '2098-08-24T21:35:00', deliveryDeadline: '2098-08-25T21:35:00'
 }
@@ -37,7 +37,10 @@ describe('1.0 任务契约', () => {
   it('草稿允许缺项，发布请求补充默认接单方式并保留完整字段', () => {
     assert.equal(toDraftRequest({ title: ' 阶段草稿 ' }).title, '阶段草稿')
     assert.equal(toCreateTaskRequest({ title: '阶段草稿' }), undefined)
-    const publish = toCreateTaskRequest(baseDraft)
+    assert.equal(draftFields().campus, '主校区')
+    assert.equal(toDraftRequest({ title: '阶段草稿' }).campus, '主校区')
+    const publish = toCreateTaskRequest({ ...baseDraft, campus: undefined })
+    assert.equal(publish?.campus, '主校区')
     assert.ok(publish)
     assert.equal(publish.title, '代取材料')
     assert.equal(publish.rewardAmount, 10)

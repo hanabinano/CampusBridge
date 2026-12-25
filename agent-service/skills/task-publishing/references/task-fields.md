@@ -6,7 +6,7 @@
 | matchingMode | DIRECT_ACCEPT 或 APPLICATION。跑腿代取默认先到先得，事务代办和学习辅导默认申请挑人 |
 | title | 必填，最多 100 字 |
 | description | 必填，最多 2000 字 |
-| campus | 从仙林、鼓楼、浦口、苏州中选择 |
+| campus | 固定为“主校区”，保存草稿时自动填写，不再追问校区。具体地点仍须用户提供 |
 | location | 必填，最多 120 字 |
 | deliveryLocation | 跑腿代取建议填写，最多 120 字 |
 | deadline | 必填，招募截止时间晚于提交时刻 |

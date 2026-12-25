@@ -47,7 +47,7 @@ class TaskDiscoveryControllerTest implements TestCaller {
         mvc.perform(get("/tasks")
                         .param("keyword", "parcel")
                         .param("category", "ERRAND")
-                        .param("campus", "仙林")
+                        .param("campus", "主校区")
                         .param("rewardType", "ONLINE")
                         .param("sortBy", "DEADLINE_ASC")
                         .param("page", "2")
@@ -59,7 +59,7 @@ class TaskDiscoveryControllerTest implements TestCaller {
         verify(tasks).listTasks(query.capture(), isNull());
         assertThat(query.getValue()).extracting(TaskQuery::getKeyword, TaskQuery::getCategory, TaskQuery::getCampus,
                 TaskQuery::getRewardType, TaskQuery::getSortBy, TaskQuery::getPage, TaskQuery::getSize)
-                .containsExactly("parcel", TaskCategory.ERRAND, Campus.仙林, RewardType.ONLINE,
+                .containsExactly("parcel", TaskCategory.ERRAND, Campus.主校区, RewardType.ONLINE,
                         TaskSort.DEADLINE_ASC, 2, 5);
     }
 

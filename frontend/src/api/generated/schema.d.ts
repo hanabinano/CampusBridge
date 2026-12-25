@@ -3102,7 +3102,7 @@ export interface components {
         };
         AppliedTaskView: {
             /** @enum {string} */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             /**
              * @description 任务品类
              * @enum {string}
@@ -3228,7 +3228,7 @@ export interface components {
              * @description 任务所在校区，仅任务条目返回
              * @enum {string}
              */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             /**
              * @description 任务品类，仅任务条目返回
              * @enum {string}
@@ -3372,7 +3372,7 @@ export interface components {
         /** @description 任务发布字段 */
         CreateTaskRequest: {
             /** @enum {string} */
-            campus: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus: "主校区";
             /**
              * @description 任务品类
              * @enum {string}
@@ -3480,7 +3480,7 @@ export interface components {
         /** @description 招募期编辑字段 */
         EditTaskRequest: {
             /** @enum {string} */
-            campus: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus: "主校区";
             /**
              * @description 任务品类
              * @enum {string}
@@ -3592,7 +3592,7 @@ export interface components {
         };
         HomeTaskView: {
             /** @enum {string} */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             /**
              * @description 任务品类
              * @enum {string}
@@ -4173,7 +4173,7 @@ export interface components {
         /** @description 公开主页上的任务摘要 */
         PublicTaskSummary: {
             /** @enum {string} */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             /**
              * @description 任务品类
              * @enum {string}
@@ -4475,7 +4475,7 @@ export interface components {
         /** @description 可分次填写的任务草稿 */
         SaveTaskDraftRequest: {
             /** @enum {string} */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             /**
              * @description 任务品类
              * @enum {string}
@@ -4544,7 +4544,7 @@ export interface components {
             avatarUrl?: string;
             bio?: string;
             /** @enum {string} */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             college?: string;
             /** Format: int64 */
             completedCount?: number;
@@ -4566,7 +4566,7 @@ export interface components {
             /** Format: date-time */
             autoConfirmAt?: string;
             /** @enum {string} */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             /** Format: date-time */
             cancellationAt?: string;
             /** @enum {string} */
@@ -4672,7 +4672,7 @@ export interface components {
         };
         TaskDraftView: {
             /** @enum {string} */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             /**
              * @description 任务品类
              * @enum {string}
@@ -4751,7 +4751,7 @@ export interface components {
             /** Format: date-time */
             acceptedAt?: string;
             /** @enum {string} */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             /** @enum {string} */
             cancellationReason?: "REQUESTER_CANCELLED" | "REVIEW_WITHDRAWN" | "RECRUITMENT_TIMEOUT" | "DELIVERY_TIMEOUT" | "MUTUAL_RELEASE" | "NO_FAULT_RELEASE" | "BREACH_REFUND" | "REPORT";
             /** Format: date-time */
@@ -4887,7 +4887,7 @@ export interface components {
             /** Format: date-time */
             acceptedAt?: string;
             /** @enum {string} */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             /** @enum {string} */
             cancellationReason?: "REQUESTER_CANCELLED" | "REVIEW_WITHDRAWN" | "RECRUITMENT_TIMEOUT" | "DELIVERY_TIMEOUT" | "MUTUAL_RELEASE" | "NO_FAULT_RELEASE" | "BREACH_REFUND" | "REPORT";
             /** Format: date-time */
@@ -4989,7 +4989,7 @@ export interface components {
         UpdateUserProfileRequest: {
             bio?: string;
             /** @enum {string} */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             college?: string;
             interestTags?: string[];
             /** @description 昵称长度按 Unicode 码点计算 */
@@ -5022,7 +5022,7 @@ export interface components {
             avatarUrl?: string;
             bio?: string;
             /** @enum {string} */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             college?: string;
             followedByCurrentUser?: boolean;
             /** Format: int64 */
@@ -5042,7 +5042,7 @@ export interface components {
             avatarUrl?: string;
             bio?: string;
             /** @enum {string} */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             college?: string;
             interestTags?: string[];
             maskedStudentNumber?: string;
@@ -5056,7 +5056,7 @@ export interface components {
             avatarUrl?: string;
             bio?: string;
             /** @enum {string} */
-            campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+            campus?: "主校区";
             college?: string;
             followedByCurrentUser?: boolean;
             nickname?: string;
@@ -7692,7 +7692,7 @@ export interface operations {
                 /** @description 按任务品类筛选；设置后只返回任务条目 */
                 category?: "ERRAND" | "AGENCY" | "TUTORING";
                 /** @description 按任务所在校区筛选；设置后只返回任务条目 */
-                campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+                campus?: "主校区";
                 /** @description 按任务报酬方式筛选；设置后只返回任务条目 */
                 rewardType?: "FREE" | "ONLINE" | "OFFLINE";
                 sortBy?: "CREATED_AT" | "DEADLINE";
@@ -10227,7 +10227,7 @@ export interface operations {
             query?: {
                 keyword?: string;
                 category?: "ERRAND" | "AGENCY" | "TUTORING";
-                campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+                campus?: "主校区";
                 rewardType?: "FREE" | "ONLINE" | "OFFLINE";
                 sortBy?: "NEWEST" | "OLDEST" | "CREATED_AT_DESC" | "DEADLINE_ASC" | "DEADLINE_DESC";
                 /** @description 页码，从 1 开始 */
@@ -11648,7 +11648,7 @@ export interface operations {
                 role?: "REQUESTER" | "PROVIDER";
                 keyword?: string;
                 category?: "ERRAND" | "AGENCY" | "TUTORING";
-                campus?: "仙林" | "鼓楼" | "浦口" | "苏州";
+                campus?: "主校区";
                 rewardType?: "FREE" | "ONLINE" | "OFFLINE";
                 sortBy?: "NEWEST" | "OLDEST" | "CREATED_AT_DESC" | "DEADLINE_ASC" | "DEADLINE_DESC";
                 /** @description 页码，从 1 开始 */

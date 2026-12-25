@@ -30,7 +30,7 @@ function describe(item: Fields) {
 <template>
   <div class="record" :data-card="name">
     <template v-if="name === 'TaskCard' || name === 'TaskList'">
-      <p v-if="!tasks.length">没有找到符合条件的任务，可以试试更换关键词或校区。</p>
+      <p v-if="!tasks.length">没有找到符合条件的任务，可以试试更换关键词或任务类型。</p>
       <div v-for="(item, index) in tasks" :key="index" class="record__item">
         <div class="record__heading">
           <router-link v-if="taskId(item)" :to="{ name: 'task-detail', params: { taskId: taskId(item) } }">

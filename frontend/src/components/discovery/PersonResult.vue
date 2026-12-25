@@ -38,7 +38,7 @@ const following = computed(() => !!props.person.userId && !!follows.following(pr
     </div>
     <div v-if="person.campus || person.college || person.bio" class="profile">
       <span v-if="person.campus || person.college" data-tip class="muted">
-        {{ [person.campus && person.campus + '校区', person.college].filter(Boolean).join(' · ') }}
+        {{ [person.campus, person.college].filter(Boolean).join(' · ') }}
       </span>
       <span v-if="person.bio" data-tip>{{ person.bio }}</span>
     </div>

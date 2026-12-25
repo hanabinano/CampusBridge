@@ -79,9 +79,9 @@ test('普通动作和挂起表单严格分离，只提交当前卡片绑定的�
 })
 
 test('Markdown 只渲染允许的 Vue 节点，禁用模型提供的 HTML、外链和远程图片', async () => {
-  const content = '**鼓楼任务**\n\n- [查看](https://example.invalid)\n- ![校区图](https://example.invalid/campus.png)\n\n<img src=x onerror="alert(1)">'
+  const content = '**主校区任务**\n\n- [查看](https://example.invalid)\n- ![校区图](https://example.invalid/campus.png)\n\n<img src=x onerror="alert(1)">'
   const markup = await renderToString(createSSRApp({ render: () => h(AssistantMarkdown, { content }) }))
-  assert.match(markup, /<strong>鼓楼任务<\/strong>/)
+  assert.match(markup, /<strong>主校区任务<\/strong>/)
   assert.match(markup, /<ul>/)
   assert.doesNotMatch(markup, /<(img|script|a)\b|example\.invalid/i)
 })

@@ -23,6 +23,9 @@ from campusbridge_agent.clients.generated.models.create_task_request_reward_type
     CreateTaskRequestRewardType as RewardType,
 )
 from campusbridge_agent.clients.generated.models.save_task_draft_request import SaveTaskDraftRequest
+from campusbridge_agent.clients.generated.models.save_task_draft_request_campus import (
+    SaveTaskDraftRequestCampus,
+)
 from campusbridge_agent.clients.generated.models.task_detail_view import TaskDetailView
 from campusbridge_agent.clients.generated.models.task_draft_view import TaskDraftView
 from campusbridge_agent.errors import AgentErrorCode, BusinessApiError
@@ -85,6 +88,7 @@ async def save_draft(
     body: SaveTaskDraftRequest,
     draft: TaskDraftView | None = None,
 ) -> TaskDraftView:
+    body.campus = SaveTaskDraftRequestCampus.主校区
     if not context.run.draft_write_uncertain:
         operation = (
             create_task_draft.asyncio_detailed(client=business.client, body=body)

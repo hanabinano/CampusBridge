@@ -35,7 +35,7 @@ class ContentQueryIntegrationTest extends MapperTestSupport {
             INSERT INTO tasks(requester_id,title,category,matching_mode,description,status,campus,location,
                 deadline,delivery_deadline,reward_type,completion_standard,created_at,updated_at,
                 provider_id,accepted_at,cancelled_at,cancellation_reason)
-            VALUES (?,?,'ERRAND','DIRECT_ACCEPT','Body',?,'浦口','Gate',?,?,'FREE','Deliver',?,?,?,?,?,?)
+            VALUES (?,?,'ERRAND','DIRECT_ACCEPT','Body',?,'主校区','Gate',?,?,'FREE','Deliver',?,?,?,?,?,?)
             """;
 
     private final String keyword = UUID.randomUUID().toString();
@@ -270,7 +270,7 @@ class ContentQueryIntegrationTest extends MapperTestSupport {
     void taskFiltersNarrowToTasksAndCombineWithEachOther() {
         long errand = task("OPEN", baseTime, baseTime.plusDays(3));
         long tutoring = task("OPEN", baseTime.plusSeconds(1), baseTime.plusDays(2));
-        jdbc.update("UPDATE tasks SET category='TUTORING', campus='鼓楼', reward_type='ONLINE', reward_amount=30"
+        jdbc.update("UPDATE tasks SET category='TUTORING', reward_type='ONLINE', reward_amount=30"
                 + " WHERE id=?", tutoring);
         post("PUBLISHED", baseTime.plusSeconds(2));
 
@@ -282,9 +282,9 @@ class ContentQueryIntegrationTest extends MapperTestSupport {
 
         var campus = new ContentQuery();
         campus.setKeyword(keyword);
-        campus.setCampus(Campus.鼓楼);
+        campus.setCampus(Campus.主校区);
         assertThat(content.listContent(campus, null).items())
-                .extracting(ContentItemView::sourceId).containsExactly(tutoring);
+                .extracting(ContentItemView::sourceId).containsExactlyInAnyOrder(errand, tutoring);
 
         var free = new ContentQuery();
         free.setKeyword(keyword);
@@ -294,14 +294,12 @@ class ContentQueryIntegrationTest extends MapperTestSupport {
 
         var combined = new ContentQuery();
         combined.setKeyword(keyword);
-        combined.setCampus(Campus.鼓楼);
+        combined.setCampus(Campus.主校区);
         combined.setRewardType(RewardType.FREE);
+        assertThat(content.listContent(combined, null).items())
+                .extracting(ContentItemView::sourceId).containsExactly(errand);
+        combined.setCategory(TaskCategory.TUTORING);
         assertThat(content.listContent(combined, null).total()).isZero();
-
-        var unknownCampus = new ContentQuery();
-        unknownCampus.setKeyword(keyword);
-        unknownCampus.setCampus(Campus.仙林);
-        assertThat(content.listContent(unknownCampus, null).total()).isZero();
     }
 
     @Test

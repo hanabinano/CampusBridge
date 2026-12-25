@@ -88,6 +88,22 @@ async def check_extraction_and_recall(store, index):
     assert (await store.aget(namespace, items[0].key)).value["content"]["content"] == "偏好南校区"
 
 
+async def test_existing_profile_keeps_other_preferences_after_campus_change(app):
+    store = app.state.services.database.store
+    await store.aput(
+        user_namespace(904, "profile"),
+        "default",
+        {"preferred_campuses": ["旧校区甲", "旧校区乙"], "reward_preference": "积分"},
+        index=False,
+    )
+    async with http_client(app) as client:
+        response = await client.get(f"{PREFIX}/memories", headers=auth_headers(904))
+        assert response.json()["data"]["profile"] == {
+            "preferredCampuses": ["主校区"],
+            "rewardPreference": "积分",
+        }
+
+
 async def test_memory_management_routes_are_bound_to_current_user(app):
     store = app.state.services.database.store
     key = str(uuid4())
@@ -102,7 +118,7 @@ async def test_memory_management_routes_are_bound_to_current_user(app):
         updated = await client.patch(
             f"{url}/profile",
             json={
-                "preferredCampuses": ["仙林"],
+                "preferredCampuses": ["主校区"],
                 "privacyPreferences": {"avoidPreciseDormInPublicText": True},
             },
             headers=alice,
@@ -110,7 +126,7 @@ async def test_memory_management_routes_are_bound_to_current_user(app):
         assert updated.status_code == 200, updated.text
         profile = updated.json()["data"]
         assert set(profile) == {"preferredCampuses", "updatedAt", "privacyPreferences"}
-        assert profile["preferredCampuses"] == ["仙林"]
+        assert profile["preferredCampuses"] == ["主校区"]
         assert profile["privacyPreferences"] == {"avoidPreciseDormInPublicText": True}
         listed = await client.get(url, headers=alice)
         assert listed.json()["data"]["profile"] == profile
@@ -280,7 +296,7 @@ async def test_embedding_wait_does_not_block_profiles_or_resurrect_deleted_memor
                 await started.wait()
                 response = await client.patch(
                     f"{PREFIX}/memories/profile",
-                    json={"preferredCampuses": ["鼓楼"]},
+                    json={"preferredCampuses": ["主校区"]},
                     headers=auth_headers(902),
                 )
                 assert response.status_code == 200

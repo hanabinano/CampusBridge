@@ -142,7 +142,7 @@ class TaskPublicationMySqlTest extends TaskMySqlSupport {
     void insufficientFundsWithExistingEscrowRejectsTheLargestAmountWithoutChangingBalances() {
         tasks.createTask(asVerified(owner), form());
         var before = points.account(owner);
-        var request = new CreateTaskRequest(TaskCategory.ERRAND, null, "取书", "从图书馆取书", Campus.仙林, "一楼",
+        var request = new CreateTaskRequest(TaskCategory.ERRAND, null, "取书", "从图书馆取书", Campus.主校区, "一楼",
                 null, LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(2),
                 RewardType.ONLINE, null, "送到服务台", false, null, Integer.MAX_VALUE);
         assertRejected(ErrorCode.INSUFFICIENT_POINTS, () -> tasks.createTask(asVerified(owner), request));
@@ -197,7 +197,7 @@ class TaskPublicationMySqlTest extends TaskMySqlSupport {
     void recruitmentScanClosesApplicationsAndReviewTicketsOnceAtTheDeadline() {
         var deadline = LocalDateTime.now().plusDays(1);
         var free = new CreateTaskRequest(TaskCategory.ERRAND, MatchingMode.APPLICATION, "帮忙取书", "图书馆取书",
-                Campus.仙林, "一楼", null, deadline, deadline.plusDays(1), RewardType.FREE, null, "送到服务台",
+                Campus.主校区, "一楼", null, deadline, deadline.plusDays(1), RewardType.FREE, null, "送到服务台",
                 false, null, null);
         long open = tasks.createTask(asVerified(owner), free).id();
         long application = apply(open, provider);
@@ -253,7 +253,7 @@ class TaskPublicationMySqlTest extends TaskMySqlSupport {
     void invalidDeliveryDeadlinesCannotFreezeFunds() {
         var recruitment = LocalDateTime.now().plusDays(1);
         for (var deadline : List.of(recruitment, recruitment.minusMinutes(1), recruitment.plusDays(30))) {
-            var request = new CreateTaskRequest(TaskCategory.ERRAND, null, "取书", "图书馆取书", Campus.仙林, "一楼",
+            var request = new CreateTaskRequest(TaskCategory.ERRAND, null, "取书", "图书馆取书", Campus.主校区, "一楼",
                     null, recruitment, deadline, RewardType.ONLINE, null, "送到服务台", false, null, 12);
             assertRejected(ErrorCode.VALIDATION_FAILED, () -> tasks.createTask(asVerified(owner), request));
         }

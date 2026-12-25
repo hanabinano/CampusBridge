@@ -40,7 +40,7 @@ class ReportDecisionMySqlTest extends GovernanceMySqlSupport {
         long image = tx.execute(s -> files.save(owner, FilePurpose.AVATAR,
                 png("file", "avatar.png")).getId());
         jdbc.update("""
-                UPDATE user_profiles SET avatar_file_id=?, campus='仙林', college='软件学院',
+                UPDATE user_profiles SET avatar_file_id=?, campus='主校区', college='软件学院',
                     interest_tags=JSON_ARRAY('围棋'), skill_tags=JSON_ARRAY('数学') WHERE user_id=?
                 """, image, owner);
         var input = new CreateReport(ReportTarget.USER, owner, "违规资料", "核对头像");
@@ -49,7 +49,7 @@ class ReportDecisionMySqlTest extends GovernanceMySqlSupport {
         long second = reports.submit(secondReporter, input).id();
         jdbc.update("UPDATE user_profiles SET avatar_file_id=NULL,nickname='Renamed',college=NULL WHERE user_id=?",
                 owner);
-        assertThat(reports.get(first).getEvidenceSnapshot()).containsEntry("campus", "仙林")
+        assertThat(reports.get(first).getEvidenceSnapshot()).containsEntry("campus", "主校区")
                 .containsEntry("college", "软件学院").containsEntry("interestTags", List.of("围棋"))
                 .containsEntry("skillTags", List.of("数学"));
         assertThat(reports.get(first).getEvidenceSnapshot()).containsEntry("nickname", "Owner");

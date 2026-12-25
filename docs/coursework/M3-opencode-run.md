@@ -72,7 +72,7 @@ cd D:\MWSE-2026\CampusBridge
 powershell -ExecutionPolicy Bypass -File .\scripts\build-app.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\emulator-net.ps1
 hdc install -r .\app\entry\build\default\outputs\default\entry-default-unsigned.hap
-hdc shell aa start -a EntryAbility -b edu.nju.campusbridge2
+hdc shell aa start -a EntryAbility -b edu.hebeu.campusbridge2
 ```
 
 App 里点「助手」→「进入助手对话」→「一句话开始」即可；`Assistant.ets` 已把读超时改成 60s。

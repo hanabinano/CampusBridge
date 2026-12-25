@@ -138,7 +138,7 @@ class ContentReviewMySqlTest extends GovernanceMySqlSupport {
         insertVerification(owner);
         var deadline = LocalDateTime.now().plusDays(1);
         var request = new CreateTaskRequest(TaskCategory.ERRAND, MatchingMode.DIRECT_ACCEPT, "课程提醒", "活动签到",
-                Campus.仙林, "教学楼", null, deadline, deadline.plusDays(1), RewardType.FREE, null,
+                Campus.主校区, "教学楼", null, deadline, deadline.plusDays(1), RewardType.FREE, null,
                 "到场确认", false, null, null);
         return tasks.createTask(asVerified(owner), request).id();
     }

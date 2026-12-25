@@ -197,7 +197,13 @@ class MemoryService:
 
     async def get_profile(self, user_id: int) -> ProfileView:
         item = await self.store.aget(user_namespace(user_id, "profile"), "default")
-        return ProfileView.model_validate(item.value) if item else ProfileView()
+        if not item:
+            return ProfileView()
+        # 旧版持久化的多校区偏好不应阻断其余偏好或会话的读取。
+        profile = dict(item.value)
+        if profile.get("preferred_campuses"):
+            profile["preferred_campuses"] = [Campus.主校区]
+        return ProfileView.model_validate(profile)
 
     async def recall(self, context: AgentRuntimeContext, query: str) -> JsonObject:
         try:

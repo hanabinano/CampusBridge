@@ -133,7 +133,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build-app.ps1
 $hdc = 'D:\DevEco\DevEco Studio\sdk\default\openharmony\toolchains\hdc.exe'
 $hap = 'D:\MWSE-2026\CampusBridge\app\entry\build\default\outputs\default\entry-default-unsigned.hap'
 & $hdc install -r $hap
-& $hdc shell aa start -a EntryAbility -b edu.nju.campusbridge2
+& $hdc shell aa start -a EntryAbility -b edu.hebeu.campusbridge2
 ```
 
 模拟器里：
@@ -181,7 +181,7 @@ $hap = 'D:\MWSE-2026\CampusBridge\app\entry\build\default\outputs\default\entry-
 ## 8. 停止
 
 - 后端终端：`Ctrl+C`。
-- App：模拟器里划掉，或 `hdc shell aa force-stop edu.nju.campusbridge2`。
+- App：模拟器里划掉，或 `hdc shell aa force-stop edu.hebeu.campusbridge2`。
 - 模拟器：Device Manager 里关闭。
 
 ---

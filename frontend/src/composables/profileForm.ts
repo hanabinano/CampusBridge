@@ -1,4 +1,5 @@
 import type { JsonBody, Result } from '@/api/types'
+import { mainCampus } from '@/constants/campus'
 
 type Profile = Result<'getMyProfile'>
 type Fields = JsonBody<'updateMyProfile'>
@@ -10,7 +11,7 @@ export function profileFields(profile?: Profile): Fields {
   return {
     nickname: profile?.nickname ?? '',
     bio: profile?.bio ?? '',
-    campus: profile?.campus ?? undefined,
+    campus: mainCampus,
     college: profile?.college ?? '',
     interestTags: [...(profile?.interestTags ?? [])],
     skillTags: [...(profile?.skillTags ?? [])]

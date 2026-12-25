@@ -198,7 +198,7 @@ async def test_own_overview_reuses_profile_reputation_without_extra_queries(agen
     stub.routes["GET", "/users/101/profile"] = {
         "userId": 101,
         "nickname": "同学甲",
-        "campus": "仙林",
+        "campus": "主校区",
         "verified": True,
         "reviewSummary": {
             "requesterCompletedCount": 3,

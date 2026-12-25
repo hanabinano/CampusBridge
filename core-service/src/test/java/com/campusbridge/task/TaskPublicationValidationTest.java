@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class TaskPublicationValidationTest extends ControllerTestSupport {
     private static final String SUBMISSION = """
-            {"category":"ERRAND","campus":"仙林","location":"南门",
+            {"category":"ERRAND","campus":"主校区","location":"南门",
              "title":"新标题","description":"新的任务说明","deadline":"2099-01-01T00:00:00","rewardType":"FREE",
              "deliveryDeadline":"2099-01-02T00:00:00",
              "rewardDescription":null,"rewardAmount":null,"completionStandard":"送达",

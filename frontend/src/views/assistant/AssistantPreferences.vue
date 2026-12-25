@@ -3,7 +3,6 @@ import { computed, ref, shallowRef } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createCampusAgent, type Memories, type Profile } from '@/api/webAgent'
 import { request } from '@/api/http'
-import { campusPresets } from '@/constants/campus'
 import { taskCategories } from '@/constants/task'
 import { useSessionStore } from '@/stores/session'
 
@@ -12,7 +11,6 @@ const agent = createCampusAgent(useSessionStore(), request)
 const snapshot = shallowRef<Memories>()
 const error = ref('')
 const busy = ref(false)
-const campuses = ref<string[]>([])
 const categories = ref<string[]>([])
 const times = ref('')
 const reward = ref('')
@@ -31,7 +29,6 @@ async function perform(operation: () => Promise<void>) {
 }
 
 function edit(profile: Profile) {
-  campuses.value = [...(profile.preferredCampuses ?? [])]
   categories.value = [...(profile.preferredTaskCategories ?? [])]
   times.value = profile.typicalAvailableWindows?.join('\n') ?? ''
   reward.value = profile.rewardPreference ?? ''
@@ -52,7 +49,6 @@ function save() {
     const windows = times.value.split('\n').map(s => s.trim()).filter(Boolean)
     if (windows.length > 10 || windows.some(value => value.length > 160)) throw new Error('可用时间最多 10 行，每行不超过 160 字')
     const fields: Profile = {
-      preferredCampuses: campuses.value.length ? campuses.value : null,
       preferredTaskCategories: categories.value.length ? categories.value : null,
       typicalAvailableWindows: windows.length ? windows : null,
       rewardPreference: reward.value.trim() || null,
@@ -86,12 +82,6 @@ async function forget(id: string) {
   <el-dialog :model-value="true" title="偏好与记忆" width="min(540px, 94vw)" align-center
     :close-on-click-modal="false" :show-close="!busy" :close-on-press-escape="!busy" @closed="emit('close')">
     <div v-if="snapshot" class="profile">
-      <fieldset :disabled="busy">
-        <legend>常用校区</legend>
-        <label v-for="campus in campusPresets" :key="campus">
-          <input v-model="campuses" type="checkbox" :value="campus"> {{ campus }}
-        </label>
-      </fieldset>
       <fieldset :disabled="busy">
         <legend>偏好任务</legend>
         <label v-for="(label, key) in taskCategories" :key="key">

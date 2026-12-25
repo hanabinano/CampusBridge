@@ -22,7 +22,7 @@ try {
   await page.locator('form button[type=submit]').click()
   await page.waitForURL('**/assistant')
   const input = page.getByRole('textbox', { name: '给助手发消息' })
-  await input.fill('请只查询一条仙林校区正在招募的跑腿任务，展示任务卡。请勿接单、申请或修改数据。')
+  await input.fill('请只查询一条主校区正在招募的跑腿任务，展示任务卡。请勿接单、申请或修改数据。')
   const streaming = page.waitForResponse(r => r.url().endsWith('/runs/stream'))
   await input.press('Enter')
   const stream = await streaming
@@ -46,7 +46,7 @@ try {
   const items = records(resolve(card.nodes.get('root')?.props.items, card))
   assert.equal(items.length, 1)
   const [task] = items
-  assert.equal(task.campus, '仙林')
+  assert.equal(task.campus, '主校区')
   assert.equal(task.category, 'ERRAND')
   const link = label.getByRole('link')
   assert.equal(await link.getAttribute('href'), '/tasks/' + task.id)

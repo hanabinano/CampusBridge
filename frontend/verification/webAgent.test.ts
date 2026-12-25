@@ -9,7 +9,7 @@ const approval = { reason: 'tool_approval', message: '确认发布', interruptId
 const pendingApproval = { approvalId: 'a1', actionName: 'publish_task', riskSummary: '会公开发布', summary: { draftId: 7 } }
 const waiting = { ...base, pendingApproval, pendingInterrupt: approval }
 const decision = { kind: 'decision', interruptId: 'i1', approvalId: 'a1', decision: 'approve' } as const
-const message = { kind: 'message', text: '请查找仙林正在招募的跑腿任务' } as const
+const message = { kind: 'message', text: '请查找主校区正在招募的跑腿任务' } as const
 type Pending = Thread['pendingInterrupt']
 
 function fixture(options: { next?: Pending; broken?: boolean; hold?: boolean; unauthorized?: boolean } = {}) {
@@ -50,7 +50,7 @@ function fixture(options: { next?: Pending; broken?: boolean; hold?: boolean; un
     const events = [
       { type: 'RUN_STARTED', threadId, runId },
       { type: 'TEXT_MESSAGE_START', messageId: 'msg', role: 'assistant' },
-      { type: 'TEXT_MESSAGE_CONTENT', messageId: 'msg', delta: '仙林' },
+      { type: 'TEXT_MESSAGE_CONTENT', messageId: 'msg', delta: '主' },
       { type: 'TEXT_MESSAGE_CONTENT', messageId: 'msg', delta: '校区' },
       { type: 'TEXT_MESSAGE_END', messageId: 'msg' },
       { type: 'ACTIVITY_SNAPSHOT', activityType: 'a2ui-surface', messageId: surfaceId, content: { a2ui_operations: operations } },
@@ -73,7 +73,7 @@ function fixture(options: { next?: Pending; broken?: boolean; hold?: boolean; un
 
 test('创建会话，接收分片文本与任务卡，结束时恢复待回答问题', async () => {
   const { client, sent, requests } = fixture({ next: ask })
-  const created = await client.create({ title: '仙林任务' })
+  const created = await client.create({ title: '主校区任务' })
   const thread = await client.open(created.threadId)
   let text = ''
   const cards: string[] = []
@@ -81,7 +81,7 @@ test('创建会话，接收分片文本与任务卡，结束时恢复待回答�
     text(_id, delta) { text += delta },
     surface(id) { cards.push(id) }
   })
-  assert.equal(text, '仙林校区')
+  assert.equal(text, '主校区')
   assert.deepEqual(cards, ['task7'])
   assert.equal(updated.pendingInterrupt?.interruptId, 'q1')
   assert.equal(sent[0].messages.length, 1)
@@ -91,9 +91,9 @@ test('创建会话，接收分片文本与任务卡，结束时恢复待回答�
 
 test('追问通过 resume 回复，不附带上一轮用户文本', async () => {
   const { client, sent } = fixture({ next: approval })
-  const updated = await client.run({ ...base, pendingInterrupt: ask }, { kind: 'answer', interruptId: 'q1', payload: '杜厦图书馆' })
+  const updated = await client.run({ ...base, pendingInterrupt: ask }, { kind: 'answer', interruptId: 'q1', payload: '主校区图书馆' })
   assert.deepEqual(sent[0].messages, [])
-  assert.deepEqual(sent[0].resume, [{ interruptId: 'q1', status: 'resolved', payload: '杜厦图书馆' }])
+  assert.deepEqual(sent[0].resume, [{ interruptId: 'q1', status: 'resolved', payload: '主校区图书馆' }])
   assert.equal(updated.pendingInterrupt?.approvalId, 'a1')
 })
 
@@ -170,7 +170,7 @@ test('读取旧记录时保留完整游标，会话归档与记忆请求使用�
   await client.open('thread', '2026-12-25T11:11:11+08:00|msg:3')
   await client.archive('thread')
   await client.memories(2)
-  await client.saveProfile({ preferredCampuses: ['鼓楼'] })
+  await client.saveProfile({ preferredCampuses: ['主校区'] })
   await client.forget('memory-1')
   assert.deepEqual(requests, [
     'GET /threads?page=2', 'GET /threads/thread?before=2026-12-25T11%3A11%3A11%2B08%3A00%7Cmsg%3A3',

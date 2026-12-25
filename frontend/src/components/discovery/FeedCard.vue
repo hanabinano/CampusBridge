@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TopicSource from '@/components/community/TopicSource.vue'
+import { topicSource } from '@/composables/topicSource'
 import { useBrowsing } from '@/stores/browsing'
 import FeedPostActions from './FeedPostActions.vue'
 import BrowseLink from '@/components/shared/BrowseLink.vue'
@@ -43,7 +45,8 @@ const destination = computed(() => props.item.sourceId
     : { name: 'post-detail', params: { postId: props.item.sourceId } }
   : undefined)
 const title = computed(() => props.item.title?.trim() || (isTask.value ? '查看这条求助' : '无标题帖子'))
-const body = computed(() => props.item.summary?.replace(/\s+/g, ' ').trim() ?? '')
+const source = computed(() => topicSource(props.item.summary, isTask.value ? undefined : props.item.tags))
+const body = computed(() => source.value.text.replace(/\s+/g, ' ').trim())
 const excerpt = computed(() => props.keyword ? searchExcerpt(body.value, props.keyword) : body.value)
 const intro = computed(() => {
   if (body.value === excerpt.value || !body.value.endsWith(excerpt.value)) return ''
@@ -122,6 +125,7 @@ const place = computed(() => [props.item.campus, props.item.location].filter(Boo
       <span v-if="intro" class="feed-card__intro">{{ intro }}</span><SearchText :text="excerpt" :keyword="keyword" />
     </BrowseLink>
     <p v-else-if="body" class="feed-card__body">{{ body }}</p>
+    <TopicSource v-if="source.url" :url="source.url" />
 
     <div v-if="images.length" class="feed-card__media" :class="`feed-card__media--${share}`">
       <PostGallery :images="images" :title="title" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { schoolName } from '@/constants/campus'
 import HelpTip from '@/components/shared/HelpTip.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { reactive, ref, watch } from 'vue'
@@ -29,7 +30,7 @@ function resume() {
 }
 const detailForm = ref<FormInstance>()
 const files = ref<File[]>([])
-const form = reactive<Schema<'CreateVerificationRequest'>>({ realName: '', school: '', studentNumber: '', department: '' })
+const form = reactive<Schema<'CreateVerificationRequest'>>({ realName: '', school: schoolName, studentNumber: '', department: '' })
 const { data: verification, loading, error, load } = useRequest<Schema<'VerificationDetail'> | null>()
 const { busy, run } = useAction()
 const reload = () => load(getMyVerification)
@@ -41,7 +42,7 @@ watch(verification, value => {
     else void refreshQualification()
   }
   if (value?.status === 'REJECTED') {
-    Object.assign(form, { realName: value.realName ?? '', school: value.school ?? '', studentNumber: value.studentNumber ?? '', department: value.department ?? '' })
+    Object.assign(form, { realName: value.realName ?? '', school: value.school ?? schoolName, studentNumber: value.studentNumber ?? '', department: value.department ?? '' })
     initial.value = JSON.stringify(form)
   }
 })

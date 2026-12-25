@@ -36,6 +36,15 @@ async def fill_draft(client, model, thread_id):
     assert any("/activeDraftId" in str(event) for event in events)
 
 
+async def test_draft_uses_main_campus_without_guessing_the_location(agent):
+    client, model, stub = agent
+    thread = await create_thread(client)
+    model.enqueue(tool_call("save_task_draft", {"fields": {"title": "取快递"}}))
+    await run(client, thread, "保存一个取快递草稿，地点稍后再填")
+    assert stub.drafts[100]["campus"] == "主校区"
+    assert not stub.drafts[100].get("location")
+
+
 async def test_draft_tools_read_latest_and_update_only_selected_fields(agent):
     client, model, stub = agent
     thread = await create_thread(client)

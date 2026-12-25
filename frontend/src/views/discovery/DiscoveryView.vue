@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, provide, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import banner from '@/assets/illustrations/campus-banner.svg'
+import banner from '@/assets/illustrations/hebeu-library.jpg'
+import { campusName } from '@/constants/campus'
 import { contentFilters, discoveryQuery } from '@/composables/discovery'
 import { discoveryFollowsKey, useDiscoveryFollows } from '@/composables/useDiscoveryFollows'
 import { useDiscoverySearch } from '@/stores/discoverySearch'
@@ -32,8 +33,11 @@ function toggleTopic(topic: string) {
     <DiscoveryNav :filters="filters" @topic="toggleTopic" />
     <div class="focus-main">
       <header v-if="mixed" class="discovery-hero">
-        <img :src="banner" alt="" width="1000" height="206" />
-        <h1>校园动态</h1>
+        <img :src="banner" alt="" width="2172" height="724" fetchpriority="high" />
+        <div class="campus-heading">
+          <p>{{ campusName }}</p>
+          <h1>校园动态</h1>
+        </div>
       </header>
       <ContentFeed ref="feed" :filters="filters" @topic="toggleTopic" />
     </div>
@@ -51,17 +55,32 @@ function toggleTopic(topic: string) {
   overflow: hidden;
   container-type: inline-size;
 }
-.discovery-hero img { display: block; width: 100%; height: auto; }
-.discovery-hero h1 {
+.discovery-hero img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3.7;
+  object-fit: cover;
+  object-position: 50% 51%;
+}
+.campus-heading {
   position: absolute;
   left: 5.8%;
-  top: 46%;
+  top: 42%;
   translate: 0 -50%;
+  color: #472652;
+}
+.campus-heading p {
+  margin: 0 0 0.55cqw;
+  font-size: clamp(11px, 2.2cqw, 15px);
+  font-weight: 550;
+  letter-spacing: .04em;
+}
+.campus-heading h1 {
   margin: 0;
-  font-size: clamp(16px, 4.55cqw, 30px);
-  line-height: 1.3;
-  letter-spacing: 0.045em;
-  color: #4d2a5e;
+  font-size: clamp(18px, 4.55cqw, 32px);
+  line-height: 1.25;
+  letter-spacing: .045em;
 }
 @media (max-width: 700px) {
   .discovery-page { --feed-inset: 4px; }

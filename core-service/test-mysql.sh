@@ -97,7 +97,8 @@ SELECT (SELECT COUNT(*) FROM information_schema.tables
   AND EXISTS (SELECT 1 FROM flyway_schema_history WHERE version='1' AND success=1)
   AND (SELECT COUNT(*) FROM users) > 0
   AND (SELECT COUNT(DISTINCT status) FROM tasks)=8
-  AND (SELECT COUNT(DISTINCT campus, category) FROM tasks WHERE status='OPEN' AND deadline>NOW())=12
+  AND NOT EXISTS (SELECT 1 FROM tasks WHERE campus<>'主校区')
+  AND (SELECT COUNT(DISTINCT category) FROM tasks WHERE status='OPEN' AND deadline>NOW())=3
   AND (SELECT COUNT(DISTINCT status) FROM task_applications)=5
   AND NOT EXISTS (
     SELECT 1 FROM (
@@ -170,6 +171,11 @@ SELECT (SELECT COUNT(*) FROM information_schema.tables
   AND NOT EXISTS (
     SELECT 1 FROM user_profiles p JOIN files f ON f.id=p.avatar_file_id
     WHERE f.uploader_id<>p.user_id OR f.purpose<>'AVATAR')
+  AND (SELECT COUNT(DISTINCT p.content)
+       FROM posts p JOIN post_tags t ON p.id=t.post_id JOIN users u ON u.id=p.author_id
+       WHERE t.tag='贴吧话题' AND u.email='hebeu-topics@campusbridge.test'
+         AND p.status='PUBLISHED' AND p.content REGEXP '话题来源：河北工程大学吧 https://tieba[.]baidu[.]com/p/[0-9]+$')=8
+  AND NOT EXISTS (SELECT 1 FROM campus_verifications WHERE school<>'河北工程大学')
   AND EXISTS (SELECT 1 FROM post_tags)
   AND EXISTS (SELECT 1 FROM posts p WHERE NOT EXISTS (SELECT 1 FROM post_tags t WHERE t.post_id=p.id))
   AND EXISTS (SELECT 1 FROM posts WHERE pinned_reply_id IS NOT NULL)

@@ -5,7 +5,7 @@ import { ArrowRight, BookOpen, ChevronDown, Files, Flag, FolderOpen, LockKeyhole
 import EditorText from '@/components/shared/EditorText.vue'
 import HelpTip from '@/components/shared/HelpTip.vue'
 import LimitedInput from '@/components/shared/LimitedInput.vue'
-import { campusPresets } from '@/constants/campus'
+import { campusName } from '@/constants/campus'
 import { computed, nextTick, ref, watch } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import type { Schema } from '@/api/types'
@@ -63,7 +63,6 @@ const rules = computed<FormRules<Draft>>(() => ({
   category: [{ required: true, message: '请选择任务类型' }],
   title: [requiredText('请填写标题')],
   description: [requiredText('请填写任务说明')],
-  campus: [requiredText('请选择校区')],
   location: [requiredText('请填写地点')],
   completionStandard: [requiredText('请填写验收要求')],
   deadline: [{
@@ -190,16 +189,7 @@ function confirmPublish() {
           <summary v-if="embedded">地点与备注</summary>
           <div class="field-heading">
             <h2>公开地点</h2>
-            <el-form-item prop="campus">
-              <div class="choices campuses" role="radiogroup" aria-label="所在校区" aria-required="true">
-                <label v-for="campus in campusPresets" :key="campus">
-                  <input
-                    v-model="form.campus" name="task-campus" type="radio" class="sr-only" :value="campus" :disabled="busy"
-                    @change="formRef?.clearValidate('campus')"
-                  />{{ campus }}
-                </label>
-              </div>
-            </el-form-item>
+            <span>{{ campusName }}</span>
           </div>
           <div class="locations">
             <el-form-item prop="location" label-position="top" :label="form.category === 'ERRAND' ? '取件地点' : '任务地点'">
@@ -405,8 +395,6 @@ h2 { font-size: var(--font-size-base); line-height: 1.5; margin: 0; }
 .form-section + .form-section, .timetable, .task-content .form-section {
   margin-top: clamp(22px, 3dvh, 28px);
 }
-.campuses { gap: 2px; }
-.campuses label { padding: 0 10px; min-height: 30px; border-radius: var(--radius-control); border: 0; }
 .locations {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -517,7 +505,6 @@ h2 { font-size: var(--font-size-base); line-height: 1.5; margin: 0; }
 @media (max-width: 520px) {
   .category .choices { width: 100%; gap: 5px; }
   .category label { padding: 0 4px; gap: 4px; flex: 1; font-size: var(--font-size-sm); }
-  .campuses label { padding-inline: 8px; }
   .locations { grid-template-columns: 1fr; }
   .locations > svg { display: none; }
   .deadline-presets { justify-content: space-between; gap: 2px; }
@@ -525,7 +512,6 @@ h2 { font-size: var(--font-size-base); line-height: 1.5; margin: 0; }
 }
 @media (max-width: 370px) {
   .category label svg { display: none; }
-  .campuses label { padding-inline: 6px; }
   .deadline-presets button { padding-inline: 4px; }
 }
 </style>

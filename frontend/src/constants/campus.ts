@@ -1,2 +1,3 @@
-/** 校区固定选项，用于任务发布与浏览筛选。 */
-export const campusPresets = ['仙林', '鼓楼', '浦口', '苏州'] as const
+export const schoolName = '河北工程大学'
+export const mainCampus = '主校区'
+export const campusName = schoolName + ' · ' + mainCampus

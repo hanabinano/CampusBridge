@@ -1,6 +1,6 @@
 # CampusBridge 鸿蒙客户端
 
-Stage 工程面向 HarmonyOS 26.0.1（API 26），应用标识为 `edu.nju.campusbridge2`。入口页使用 State Management V2 和 `Navigation`。默认由本地样例提供 AG-UI 事件，展示 Markdown、任务卡和按钮操作，可离线使用，无需登录。
+Stage 工程面向 HarmonyOS 26.0.1（API 26），应用标识为 `edu.hebeu.campusbridge2`。入口页使用 State Management V2 和 `Navigation`。默认由本地样例提供 AG-UI 事件，展示 Markdown、任务卡和按钮操作，可离线使用，无需登录。
 
 ## 构建和测试
 

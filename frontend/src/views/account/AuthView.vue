@@ -12,6 +12,7 @@ import { useAction } from '@/composables/useRequest'
 import { safeRedirect } from '@/router'
 import EmailCodeField from '@/components/account/EmailCodeField.vue'
 import PasswordFields from '@/components/account/PasswordFields.vue'
+import { campusName } from '@/constants/campus'
 import BrandLogo from '@/components/shared/BrandLogo.vue'
 
 const props = defineProps<{ mode: 'login' | 'register' | 'reset' }>()
@@ -124,7 +125,10 @@ async function submit() {
 
 <template>
   <section class="auth-panel" aria-labelledby="auth-title">
-    <BrandLogo class="auth-logo" />
+    <header class="auth-campus">
+      <BrandLogo class="auth-logo" />
+      <p>{{ campusName }}</p>
+    </header>
     <h1 id="auth-title" class="sr-only">{{ stage === 'verify' ? '验证邮箱' : submitLabels[stage] }}</h1>
 
     <el-form
@@ -204,7 +208,14 @@ async function submit() {
   --brand-logo-scale: 1.15;
   display: flex;
   justify-content: center;
-  margin: 3px auto 23px;
+  margin: 0 auto;
+}
+.auth-campus { margin: 3px auto 22px; text-align: center; }
+.auth-campus p {
+  margin: 7px 0 0;
+  font-size: 13px;
+  letter-spacing: .06em;
+  color: var(--color-text-secondary);
 }
 
 .auth-alternative {
@@ -253,7 +264,8 @@ a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 @media (max-width: 520px), (max-height: 740px) {
   .auth-panel { padding: 22px 20px; }
-  .auth-logo { --brand-logo-scale: 1.05; margin: 4px auto 20px; }
+  .auth-logo { --brand-logo-scale: 1.05; }
+  .auth-campus { margin-block: 0 16px; }
 }
 
 @media (max-height: 800px) {
@@ -263,6 +275,6 @@ a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 @media (max-height: 720px) {
   .auth-panel { --el-component-size: 36px; }
-  .auth-logo { margin-bottom: 14px; }
+  .auth-campus { margin-bottom: 12px; }
 }
 </style>

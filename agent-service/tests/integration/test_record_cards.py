@@ -24,14 +24,15 @@ def record(events, component):
 async def test_search_page_creates_cards_and_history_without_model_rewriting_results(agent):
     client, model, stub = agent
     thread = await create_thread(client)
-    for index, campus in enumerate(("仙林", "鼓楼"), 1):
+    campus = "主校区"
+    for index, keyword in enumerate(("包裹", "图书"), 1):
         stub.routes[("GET", "/tasks")] = {
             "items": [
                 {
                     **stub.task,
                     "id": index,
                     "campus": campus,
-                    "title": "代取包裹",
+                    "title": f"代取{keyword}",
                     "rewardAmount": 8,
                     "routeHint": "不应出现在卡片",
                 }
@@ -41,9 +42,13 @@ async def test_search_page_creates_cards_and_history_without_model_rewriting_res
             "size": 1,
         }
         model.enqueue(
-            tool_call("search_open_tasks", {"campus": campus, "size": 1}, f"search{index}")
+            tool_call(
+                "search_open_tasks",
+                {"campus": campus, "keyword": keyword, "size": 1},
+                f"search{index}",
+            )
         )
-        _, events = await run(client, thread, f"给我看一条{campus}任务")
+        _, events = await run(client, thread, f"给我看一条{campus}代取{keyword}任务")
         ops, fields = record(events, "TaskList")
         assert fields["total"] == 2 and fields["hasMore"]
         assert len(fields["items"]) == 1

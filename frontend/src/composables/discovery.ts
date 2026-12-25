@@ -1,6 +1,5 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type { Query, Schema } from '@/api/types'
-import { campusPresets } from '@/constants/campus'
 import { rewardTypes, taskCategories } from '@/constants/task'
 
 export type FeedView = 'latest' | 'tasks' | 'posts' | 'people'
@@ -24,7 +23,7 @@ export function discoveryQuery(query: LocationQuery, view: FeedView): LocationQu
   if (view === 'people') return result
   if (followingOnly(query)) result.scope = 'following'
   if (view === 'tasks') {
-    for (const key of ['campus', 'rewardType', 'category', 'sort']) result[key] = query[key]
+    for (const key of ['rewardType', 'category', 'sort']) result[key] = query[key]
   }
   if (view === 'posts') result.tag = query.tag
   return result
@@ -44,7 +43,6 @@ export function contentFilters(query: LocationQuery): Query<'listContent'> {
   if (view === 'tasks') {
     filters.itemTypes = ['TASK']
     filters.sortBy = query.sort === 'CREATED_AT' ? 'CREATED_AT' : 'DEADLINE'
-    filters.campus = option(query.campus, campusPresets)
     filters.category = option(query.category, Object.keys(taskCategories) as (keyof typeof taskCategories)[])
     filters.rewardType = option(query.rewardType, Object.keys(rewardTypes) as (keyof typeof rewardTypes)[])
   } else if (view === 'posts') {
@@ -56,7 +54,6 @@ export function contentFilters(query: LocationQuery): Query<'listContent'> {
 
 export const taskFilters = [
   { key: 'category', name: '任务类型', choices: Object.entries(taskCategories) },
-  { key: 'campus', name: '校区', choices: campusPresets.map(item => [item, item]) },
   { key: 'rewardType', name: '报酬', choices: Object.entries(rewardTypes) }
 ] as const
 

@@ -112,8 +112,9 @@ body {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: url('../assets/illustrations/campus-lake.svg') center 65% / 100% auto no-repeat;
-    opacity: .46;
+    background: url('../assets/illustrations/hebeu-library.jpg') center / cover no-repeat;
+    opacity: .095;
+    mask-image: linear-gradient(transparent 0%, #000 42%, #000 80%, transparent 100%);
   }
 }
 

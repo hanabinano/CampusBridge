@@ -68,7 +68,7 @@ it('尚未收到评价时不展示零分，保留已经完成的任务数', () =
 it('主页任务保留首页的摘要、路线和接单方式，仅招募中的任务显示招募截止时间', () => {
   const task = {
     id: 10, title: '送书', summary: '送三本书到交换摊。', category: 'ERRAND', matchingMode: 'DIRECT_ACCEPT',
-    campus: '仙林', location: '文学院资料室', deliveryLocation: '图书馆西连廊',
+    campus: '主校区', location: '文法学院资料室', deliveryLocation: '图书馆西连廊',
     deadline: '2026-12-29T16:00:00', rewardType: 'ONLINE', rewardAmount: 10
   } as const
   const card = profileTask({ ...task, status: 'OPEN' })

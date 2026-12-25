@@ -60,7 +60,7 @@ class TaskMatchingMySqlTest extends TaskMySqlSupport {
             assertThat(view.application().status()).isEqualTo(ApplicationStatus.CANCELLED);
             assertThat(view.application().handledAt()).isNotNull();
             assertThat(view.task().status()).isEqualTo(status);
-            assertThat(view.task().campus()).isEqualTo(Campus.仙林);
+            assertThat(view.task().campus()).isEqualTo(Campus.主校区);
             assertThat(view.task().rewardAmount()).isEqualTo(12);
             assertThat(view.task().routeHint()).isNull();
         });

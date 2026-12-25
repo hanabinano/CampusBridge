@@ -15,7 +15,7 @@ it('帖子话题与任务筛选互斥，关注范围独立于类型', () => {
 })
 
 it('找人只带关键词，旧关注流链接仍能识别', () => {
-  assert.deepEqual(discoveryQuery({ q: '陈', scope: 'following', campus: '仙林', tag: '读书' }, 'people'), { q: '陈', view: 'people' })
+  assert.deepEqual(discoveryQuery({ q: '陈', scope: 'following', campus: '主校区', tag: '读书' }, 'people'), { q: '陈', view: 'people' })
   assert.equal(followingOnly({ view: 'following' }), true)
   assert.equal(followingOnly({ view: 'people', scope: 'following' }), false)
   assert.equal(feedView({ tag: '读书' }), 'posts')
@@ -29,23 +29,24 @@ it('同学列表需要有效关键词，空白输入回到内容流', () => {
 })
 
 it('任务优先按截止时间排列，切换类型只使用对应筛选项', () => {
-  const query = { q: '  书 ', scope: 'following', view: 'tasks', tag: '读书', campus: '仙林', category: 'ERRAND', rewardType: 'FREE' }
+  const query = { q: '  书 ', scope: 'following', view: 'tasks', tag: '读书', campus: '主校区', category: 'ERRAND', rewardType: 'FREE' }
   assert.deepEqual(contentFilters(query), {
     itemTypes: ['TASK'], keyword: '书', followingOnly: true, sortBy: 'DEADLINE',
-    campus: '仙林', category: 'ERRAND', rewardType: 'FREE'
+    category: 'ERRAND', rewardType: 'FREE'
   })
   const latest = contentFilters({ ...query, sort: 'CREATED_AT', campus: '过期选项' })
   assert.equal(latest.sortBy, 'CREATED_AT')
   assert.equal(latest.campus, undefined)
+  assert.equal(discoveryQuery(query, 'tasks').campus, undefined)
   assert.deepEqual(contentFilters({ ...query, view: 'posts' }), {
     itemTypes: ['POST'], keyword: '书', followingOnly: true, sortBy: 'CREATED_AT', tag: '读书'
   })
 })
 
 it('再次选择同一筛选项取消该条件，排序保持选中', () => {
-  const query = { q: '书', scope: 'following', view: 'tasks', campus: '仙林', sort: 'CREATED_AT' }
-  assert.deepEqual(selectFilter(query, 'campus', '仙林'), { ...query, campus: undefined })
-  assert.deepEqual(selectFilter(query, 'campus', '鼓楼'), { ...query, campus: '鼓楼' })
+  const query = { q: '书', scope: 'following', view: 'tasks', category: 'ERRAND', sort: 'CREATED_AT' }
+  assert.deepEqual(selectFilter(query, 'category', 'ERRAND'), { ...query, category: undefined })
+  assert.deepEqual(selectFilter(query, 'category', 'TUTORING'), { ...query, category: 'TUTORING' })
   assert.deepEqual(selectFilter(query, 'sort', 'CREATED_AT'), query)
   assert.equal(selectFilter({ view: 'posts', tag: '社团' }, 'tag', '社团').tag, undefined)
 })

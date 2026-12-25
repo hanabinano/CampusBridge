@@ -60,7 +60,7 @@ onMounted(refreshBlock)
       </div>
       <div v-if="profile.campus || profile.college" class="campus">
         <MapPin :size="14" aria-hidden="true" />
-        {{ [profile.campus && profile.campus + '校区', profile.college].filter(Boolean).join(' · ') }}
+        {{ [profile.campus, profile.college].filter(Boolean).join(' · ') }}
       </div>
     </div>
     <p v-if="profile.bio" class="bio preserve-lines">{{ profile.bio }}</p>

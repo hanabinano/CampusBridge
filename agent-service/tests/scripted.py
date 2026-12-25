@@ -76,7 +76,7 @@ def task_fields():
         "matchingMode": "DIRECT_ACCEPT",
         "title": "代取快递",
         "description": "把纸箱送到图书馆",
-        "campus": "仙林",
+        "campus": "主校区",
         "location": "菜鸟驿站",
         "deliveryDeadline": (datetime.now(UTC) + timedelta(days=2))
         .replace(microsecond=0)

@@ -48,12 +48,11 @@ watch([key, guestBlocked], () => {
 defineExpose({ items: feed.items, empty: feed.empty })
 
 const tokens = computed(() => {
-  const { followingOnly, category, rewardType, campus } = props.filters
+  const { followingOnly, category, rewardType } = props.filters
   return [
     { key: 'scope', label: followingOnly ? '关注的人' : undefined },
     { key: 'category', label: category && taskCategories[category] },
-    { key: 'rewardType', label: rewardType && rewardTypes[rewardType] },
-    { key: 'campus', label: campus }
+    { key: 'rewardType', label: rewardType && rewardTypes[rewardType] }
   ].filter(filter => filter.label)
 })
 const emptyText = computed(() => {

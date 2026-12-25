@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TopicSource from '@/components/community/TopicSource.vue'
+import { topicSource } from '@/composables/topicSource'
 import StatusBanner from '@/components/shared/StatusBanner.vue'
 import { announceChange, refreshOnChange } from '@/composables/tabChanges'
 import { useBrowsing } from '@/stores/browsing'
@@ -36,6 +38,7 @@ const id = computed(() => Number(route.params.postId))
 const { data, loading, error, errorStatus, notFound, load } = useRequest<Awaited<ReturnType<typeof getPostDetail>>>()
 const { busy, run } = useAction()
 const post = computed(() => data.value?.post)
+const source = computed(() => topicSource(post.value?.content, post.value?.tags))
 usePageTitle(() => post.value?.title)
 const owner = computed(() => !!session.identity && session.identity.id === post.value?.authorId)
 const publicPost = computed(() => post.value?.status === 'PUBLISHED' || post.value?.status === 'CLOSED')
@@ -216,7 +219,8 @@ async function remove() {
               </header>
 
               <div class="post-article__body">
-                <div class="preserve-lines post-article__text">{{ post.content }}</div>
+                <div class="preserve-lines post-article__text">{{ source.text }}</div>
+                <TopicSource v-if="source.url" :url="source.url" />
                 <div v-if="images.length" ref="gallery" class="post-gallery" :class="{ 'post-gallery--single': images.length === 1 }">
                   <PostGallery :key="post.id" :images="images" :title="post.title"
                     :lazy="!route.query.reply && route.hash !== '#post-replies'" />
