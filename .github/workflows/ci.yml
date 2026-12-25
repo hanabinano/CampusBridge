@@ -177,6 +177,18 @@ jobs:
           docker compose --env-file deploy/prod/.env.example --env-file "$images_env" \
             -f deploy/prod/docker-compose.yml config --quiet
 
+      - name: Check isolated Web Agent stack
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-mysql-root
+          MYSQL_PASSWORD: ci-only-mysql-app
+          AGENT_POSTGRES_PASSWORD: ci-only-postgres
+          CAMPUSBRIDGE_IDENTITY_SECRET: ci-only-identity
+          JWT_SECRET: ci-only-jwt-not-used-for-real-logins
+          CORE_SERVICE_IMAGE: campusbridge-core:ci
+          FRONTEND_IMAGE: campusbridge-frontend:ci
+          AGENT_SERVICE_IMAGE: campusbridge-agent:ci
+        run: python3 deploy/qiuyu/check.py
+
   deploy:
     name: Deploy affected services
     needs: [changes, core-service, frontend, agent-service, config]
