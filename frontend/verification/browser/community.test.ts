@@ -271,9 +271,12 @@ browserTest('调整视口时发现页同步切换新标签打开方式和推荐�
   assert.equal(await link.getAttribute('target'), '_blank')
   await page.setViewportSize({ width: 880, height: 800 })
   await recommendation.waitFor({ state: 'detached' })
+  // The link and recommendation column use separate media query subscriptions.
+  await link.and(page.locator('a:not([target])')).waitFor()
   assert.equal(await link.getAttribute('target'), null)
   await page.setViewportSize({ width: 1280, height: 800 })
   await recommendation.waitFor()
+  await link.and(page.locator('a[target="_blank"]')).waitFor()
   assert.equal(await link.getAttribute('target'), '_blank')
 })
 
