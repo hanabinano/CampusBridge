@@ -108,9 +108,11 @@ compose "$next" config --quiet
 if [[ -s "$current" ]]; then
     echo 'Backing up the two isolated databases before migration.'
     backup=$(mktemp -d "$PWD/backups/.pending.XXXXXXXX")
-    compose "$current" exec -T mysql sh -ec \
-        'MYSQL_PWD="$MYSQL_PASSWORD" mysqldump -u "$MYSQL_USER" --no-tablespaces --single-transaction --set-gtid-purged=OFF "$MYSQL_DATABASE"' |
-        gzip -c > "$backup/mysql.sql.gz"
+    # The database credentials are expanded only by the shell inside MySQL.
+    compose "$current" exec -T mysql sh -e <<'MYSQL_DUMP' | gzip -c > "$backup/mysql.sql.gz"
+MYSQL_PWD="$MYSQL_PASSWORD" mysqldump -u "$MYSQL_USER" --no-tablespaces \
+    --single-transaction --set-gtid-purged=OFF "$MYSQL_DATABASE"
+MYSQL_DUMP
     gzip -t "$backup/mysql.sql.gz"
     compose "$current" exec -T agent-postgres pg_dump -U campusbridge -Fc campusbridge_agent > "$backup/agent.dump"
     compose "$current" exec -T agent-postgres pg_restore --list < "$backup/agent.dump" > /dev/null
