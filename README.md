@@ -8,7 +8,7 @@ CampusBridge 是校园互助应用，提供校园实名、互助任务、社区�
 
 - **1.0 业务服务（`core-service/`，`com.campusbridge`）**：Java 17、Spring Boot 3.5、MyBatis-Plus、MySQL 9.7 LTS 和 Redis。验证码邮件支持 HTTP、SMTP 和本地日志，图片使用本地持久卷存储。
 - **2.0 Agent 服务（`agent-service/`）**：Python 3.13、FastAPI、LangGraph、PostgreSQL（pgvector），基于 AG-UI 1.0 SSE 与 A2UI v0.9 提供对话式任务协助、长期记忆与行为评测。
-- **Web 前端（`frontend/`）**：Vue 3、Vite、Vue Router。
+- **Web 前端（`frontend/`）** 使用 Vue 3、Vite 和 Vue Router。普通用户可从「AI 助手」查找任务、整理草稿和确认操作，接入方法见 [Web 助手开发与验收](docs/agent/web-client.md)。
 - **鸿蒙客户端**：架构与技术选型已冻结于 [鸿蒙客户端架构与技术选型](docs/agent/harmonyos-client.md)，将在 PoC 验证后重建。
 
 ## 仓库结构
@@ -70,7 +70,7 @@ CampusBridge 是校园互助应用，提供校园实名、互助任务、社区�
 (cd frontend && npm ci && npm run dev)
 ```
 
-前端默认 `http://localhost:5173`，后端默认 `http://localhost:8080`；开发代理将 `/api` 转发到后端。
+前端默认 `http://localhost:5173`。开发代理默认将 `/api/agent` 转发到 FastAPI 的 8000 端口，其余 `/api` 请求转发到 Java 的 8080 端口。[Web 助手开发与验收](docs/agent/web-client.md)介绍了统一网关、模型配置及真实浏览器联调方式。
 
 ## 验证入口
 
