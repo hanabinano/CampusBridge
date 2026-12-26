@@ -6,7 +6,9 @@ import EditorText from '@/components/shared/EditorText.vue'
 import HelpTip from '@/components/shared/HelpTip.vue'
 import LimitedInput from '@/components/shared/LimitedInput.vue'
 import { campusName } from '@/constants/campus'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
+import type { RouteFields, StopField } from '@/components/campus/routePlaces'
+import TaskRouteCard from './TaskRouteCard.vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import type { Schema } from '@/api/types'
 import { matchingModes, rewardTypes, taskCategories } from '@/constants/task'
@@ -23,6 +25,14 @@ const emit = defineEmits<{
   publish: [body: Schema<'CreateTaskRequest'>]
 }>()
 const formRef = ref<FormInstance>()
+const CampusMap = defineAsyncComponent(() => import('@/components/campus/CampusMap.vue'))
+const picking = ref<StopField>()
+
+function applyStops(fields: RouteFields) {
+  Object.assign(form.value, fields)
+  picking.value = undefined
+  if (fields.location) formRef.value?.clearValidate('location')
+}
 
 const categoryIcons = { ERRAND: Package, AGENCY: Files, TUTORING: BookOpen }
 const publisherModes = { ...matchingModes, APPLICATION: '由我选人' }
@@ -193,13 +203,29 @@ function confirmPublish() {
           </div>
           <div class="locations">
             <el-form-item prop="location" label-position="top" :label="form.category === 'ERRAND' ? '取件地点' : '任务地点'">
-              <el-input v-model="form.location" aria-required="true" maxlength="120" :prefix-icon="MapPin" />
+              <el-input v-model="form.location" aria-required="true" maxlength="120" :prefix-icon="MapPin" @input="form.locationPin = undefined">
+                <template #suffix>
+                  <button class="choose-pin" type="button" aria-label="地图选择任务地点" @click="picking = 'pickup'">
+                    {{ form.locationPin ? '已标记' : '地图选点' }}
+                  </button>
+                </template>
+              </el-input>
             </el-form-item>
             <ArrowRight :size="17" aria-hidden="true" />
             <el-form-item prop="deliveryLocation" label-position="top" label="交付地点">
-              <el-input v-model="form.deliveryLocation" :prefix-icon="Flag" maxlength="120" />
+              <el-input v-model="form.deliveryLocation" :prefix-icon="Flag" maxlength="120" @input="form.deliveryPin = undefined">
+                <template #suffix>
+                  <button class="choose-pin" type="button" aria-label="地图选择交付地点" @click="picking = 'dropoff'">
+                    {{ form.deliveryPin ? '已标记' : '地图选点' }}
+                  </button>
+                </template>
+              </el-input>
             </el-form-item>
           </div>
+          <TaskRouteCard v-if="form.location || form.deliveryLocation" :edit="form" @choose="picking = $event" />
+          <Teleport to="body">
+            <CampusMap v-if="picking" :edit="form" :pick-for="picking" @close="picking = undefined" @apply="applyStops" />
+          </Teleport>
           <div class="hint-control">
             <button type="button" :aria-expanded="showHint" @click="showHint = !showHint">
               <LockKeyhole :size="16" />{{ showHint || form.routeHint ? '给接单人的备注' : '添加备注' }}
@@ -395,6 +421,18 @@ h2 { font-size: var(--font-size-base); line-height: 1.5; margin: 0; }
 .form-section + .form-section, .timetable, .task-content .form-section {
   margin-top: clamp(22px, 3dvh, 28px);
 }
+.choose-pin {
+  min-height: 32px;
+  border: 0;
+  color: var(--color-brand);
+  background: transparent;
+  font-weight: 560;
+  font-size: 12px;
+  padding: 0 2px 0 6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.choose-pin:hover { text-decoration: underline; }
 .locations {
   display: grid;
   grid-template-columns: 1fr auto 1fr;

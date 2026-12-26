@@ -88,6 +88,14 @@ cp deploy/demo-files/* core-service/runtime/uploads/demo/
 
 修改主校区模型、地面、光照或预览视角后，在 `frontend/` 执行 `npm run render:campus`，用同一套模型重新生成[首页预览和兼容全图](../../frontend/src/assets/campus)。导出使用本地 Vite 和 Playwright Chromium，需要 WebGL 2，不连接后端或地图服务。检查图书馆在首页预览中的位置，以及全图的地名、校门和楼体是否对齐。运行 `npx tsx --test verification/campus.test.ts` 验证几何与搜索，再执行 `npm run build && npx tsx --test verification/browser/campus.test.ts` 验证生产包内的地图交互。
 
+#### 定位与配送验收
+
+升级时由 Flyway 应用 `V6__campus_delivery.sql`，既有任务无需回填位置。核对机房、代理或嵌入页面允许本站使用浏览器定位。普通 Web 使用 HTTPS，本机可用 `127.0.0.1`。路网和标记直接使用项目内模型，无需地图密钥。
+
+- `node --import tsx --test verification/campusRoutes.test.ts` 检查路网、坐标和表单。构建后，`node --import tsx --test verification/browser/routes.test.ts` 用模拟定位检查选点、移动、权限、过期和撤销。
+- 双账号联调会在测试库真实建单和接单。仅在全新、可丢弃的本机演示库启动核心服务，启用示例数据、日志邮件和本机 HTTP Cookie。以端口 8080 为例，在已构建的 `frontend/` 中执行 `CAMPUSBRIDGE_EPHEMERAL_DELIVERY_PORT=8080 CAMPUSBRIDGE_API_TARGET=http://127.0.0.1:8080 node --import tsx verification/live/delivery.ts`。两套隔离浏览器使用演示账号，检查发布、接单、导航、授权、取件、到达和独立交付状态。
+- 实地核对时分别测试拒绝授权、校外、锁屏、切后台、关闭地图和重新进入。对照实地校门开闭、施工和楼栋入口，优先修订 `sitePlan.ts`、`walkNetwork.ts` 与 `routePlaces.ts`。如更新校界、水面和允许发布的地标键，同步 `CampusGrid.java` 并复跑契约与数据库测试。
+
 ### 核心服务
 
 测试按业务模块放在 [core-service/src/test/java/com/campusbridge](../../core-service/src/test/java/com/campusbridge/) 下。跨模块的访问控制、附件数量和 OpenAPI 契约测试放在 `integration/`，共用测试环境和数据准备放在 `support/`。Spring 集成测试中，定时任务由用例显式调用，避免后台任务修改其他用例的数据。

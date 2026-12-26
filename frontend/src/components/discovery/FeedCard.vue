@@ -4,8 +4,8 @@ import { topicSource } from '@/composables/topicSource'
 import { useBrowsing } from '@/stores/browsing'
 import FeedPostActions from './FeedPostActions.vue'
 import BrowseLink from '@/components/shared/BrowseLink.vue'
-import { computed, inject } from 'vue'
-import { Clock, MapPin, Plus } from '@lucide/vue'
+import { computed, defineAsyncComponent, inject, ref } from 'vue'
+import { Clock, MapPin, Plus, Route } from '@lucide/vue'
 import type { Schema } from '@/api/types'
 import { formatDateTime, formatDeadlineStatus, formatRelativeTime } from '@/composables/presentation'
 import type { ProfileItem } from '@/composables/profile'
@@ -33,6 +33,12 @@ const follows = inject(discoveryFollowsKey, null)
 const browsing = useBrowsing()
 
 const isTask = computed(() => props.item.itemType === 'TASK')
+const CampusMap = defineAsyncComponent(() => import('@/components/campus/CampusMap.vue'))
+const showingRoute = ref(false)
+const publicStops = computed(() => {
+  const { location, deliveryLocation, locationPin, deliveryPin, category } = props.item
+  return { location, deliveryLocation, locationPin, deliveryPin, category }
+})
 const showHeader = computed(() => !props.hideAuthor || isTask.value)
 const taskStatus = computed(() => {
   const { itemType, status } = props.item
@@ -160,10 +166,16 @@ const place = computed(() => [props.item.campus, props.item.location].filter(Boo
         <MapPin :size="13" aria-hidden="true" />
         <SearchText :text="place + (item.deliveryLocation ? ' → ' + item.deliveryLocation : '')" :keyword="keyword" />
       </span>
+      <button v-if="item.location || item.deliveryLocation" type="button" class="feed-route" @click.stop="showingRoute = true">
+        <Route :size="14" aria-hidden="true" />看路线
+      </button>
       <span v-if="item.matchingMode">{{ matchingModes[item.matchingMode] }}</span>
       <span v-if="item.rewardDescription" class="feed-card__meta-note">{{ item.rewardDescription }}</span>
     </p>
 
+    <Teleport to="body">
+      <CampusMap v-if="showingRoute" :task="publicStops" @close="showingRoute = false" />
+    </Teleport>
     <footer v-if="!isTask" class="feed-card__foot">
       <FeedPostActions
         v-if="canInteract" :item="item" :active-tag="activeTag"
@@ -398,6 +410,21 @@ a.feed-card__name:hover {
   aspect-ratio: 12 / 7;
 }
 
+.feed-route {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  padding: 2px 0;
+  color: var(--color-brand);
+  font-size: inherit;
+  background: transparent;
+  font-weight: 600;
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+}
+.feed-route:hover { text-decoration: underline; }
 .feed-card__task-meta {
   grid-row: 3;
   overflow-wrap: anywhere;

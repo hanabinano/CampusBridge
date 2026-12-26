@@ -27,6 +27,7 @@ import LoadState from '@/components/shared/LoadState.vue'
 import FulfillmentPanel from '@/components/task/FulfillmentPanel.vue'
 import ChatStartButton from '@/components/chat/ChatStartButton.vue'
 import TaskAgreement from '@/components/task/TaskAgreement.vue'
+import TaskRouteCard from './TaskRouteCard.vue'
 import TaskByline from '@/components/task/TaskByline.vue'
 import TaskCandidates from '@/components/task/TaskCandidates.vue'
 import TaskMatchingActions from '@/components/task/TaskMatchingActions.vue'
@@ -213,6 +214,7 @@ watch(candidates, () => emit('loaded'))
           <TaskCandidates :task-id="id" :terms-version="task.termsVersion" :recruiting="recruiting"
             :items="candidates ?? []" @selected="afterUpdate" @refresh="afterUpdate" />
         </LoadState>
+        <TaskRouteCard v-if="task.location || task.deliveryLocation" :task="task" />
         <TaskAgreement :task="task" :folded="choosing && !!count" />
         <template v-if="!owner">
           <TaskByline class="requester" role="REQUESTER" public-task :user-id="task.requesterId"

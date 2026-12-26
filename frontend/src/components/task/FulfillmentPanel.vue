@@ -18,6 +18,7 @@ import ChatAvatar from '@/components/chat/ChatAvatar.vue'
 import TaskReviewForm from './TaskReviewForm.vue'
 import CollaborationDispute from '@/components/task/CollaborationDispute.vue'
 import TaskAgreement from './TaskAgreement.vue'
+import TaskRouteCard from './TaskRouteCard.vue'
 import TaskNotes from './TaskNotes.vue'
 import TaskExcerpt from '@/components/task/TaskExcerpt.vue'
 import TaskOptions from '@/components/task/TaskOptions.vue'
@@ -165,6 +166,7 @@ watch([elapsed, pending], ([expired, current], [wasExpired, old]) => {
       </div>
     </header>
     <div class="content">
+      <TaskRouteCard v-if="task.location || task.deliveryLocation" :task="task" />
       <NegotiationSummary v-if="previous" data-notice-target :item="previous" :initiator="author(previous.initiatorId)" class="inset" />
       <section v-if="elapsed" class="decision">
         <p>{{ working ? '交付逾期已满 24 小时，等待系统取消。' : '已到自动验收时间，等待系统处理。' }}</p>
