@@ -370,6 +370,23 @@ async def test_edit_uses_the_same_normalized_fields_for_approval_and_submission(
     assert {key: submitted[key] for key in patch} == {key: locked[key] for key in patch}
 
 
+async def test_edit_keeps_only_unchanged_map_pins_from_the_same_task_version(agent):
+    client, model, stub = agent
+    stub.task.update(
+        location="图书馆", locationPin="library", deliveryLocation="三社区", deliveryPin="dorm3-b"
+    )
+    stub.routes["PUT", "/tasks/69"] = {**stub.task, "termsVersion": 4, "location": "西门"}
+    thread = await create_thread(client)
+    model.enqueue(tool_call("edit_task", {"task_id": 69, "fields": {"location": "西门"}}))
+    _, events = await run(client, thread, "修改取件地点")
+    assert "dorm3-b" not in str(events)
+    await run(client, thread, resume=approval(events))
+    method, path, body, _ = stub.calls[-1]
+    assert (method, path) == ("PUT", "/tasks/69")
+    assert body["location"] == "西门" and body["deliveryPin"] == "dorm3-b"
+    assert "locationPin" not in body and "mapPinsAvailable" not in body
+
+
 async def test_edit_without_private_hint_submits_approved_version_directly(agent):
     client, model, stub = agent
     stub.routes["PUT", "/tasks/69"] = httpx2.Response(

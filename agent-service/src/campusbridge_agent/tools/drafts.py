@@ -13,6 +13,7 @@ from campusbridge_agent.clients.drafts import (
     RewardType,
     draft_reference,
     editable_fields,
+    keep_pins,
     load_draft,
     save_draft,
 )
@@ -272,6 +273,7 @@ def draft_tools(business: BusinessApi) -> list[BusinessTool]:
                 ),
             }
         )
+        keep_pins(draft, body)
         published = await business.call(
             runtime.context,
             publish_task_draft.asyncio_detailed(

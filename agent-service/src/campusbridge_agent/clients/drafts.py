@@ -10,6 +10,7 @@ from campusbridge_agent.clients.generated.api.tasks import (
     get_task_draft,
     update_task_draft,
 )
+from campusbridge_agent.clients.generated.models.create_task_request import CreateTaskRequest
 from campusbridge_agent.clients.generated.models.create_task_request_campus import (
     CreateTaskRequestCampus,
 )
@@ -22,6 +23,7 @@ from campusbridge_agent.clients.generated.models.create_task_request_matching_mo
 from campusbridge_agent.clients.generated.models.create_task_request_reward_type import (
     CreateTaskRequestRewardType as RewardType,
 )
+from campusbridge_agent.clients.generated.models.edit_task_request import EditTaskRequest
 from campusbridge_agent.clients.generated.models.save_task_draft_request import SaveTaskDraftRequest
 from campusbridge_agent.clients.generated.models.save_task_draft_request_campus import (
     SaveTaskDraftRequestCampus,
@@ -79,6 +81,21 @@ def editable_fields(draft: TaskDraftView | TaskDetailView) -> JsonObject:
     return {key: data[key] for name in DraftFields.model_fields if (key := to_camel(name)) in data}
 
 
+def keep_pins(
+    source: TaskDraftView | TaskDetailView,
+    target: SaveTaskDraftRequest | CreateTaskRequest | EditTaskRequest,
+) -> None:
+    """Map pins are copied from the authorized business record only, never from the model."""
+    if source.location and source.location == target.location and source.location_pin:
+        target.location_pin = source.location_pin
+    if (
+        source.delivery_location
+        and source.delivery_location == target.delivery_location
+        and source.delivery_pin
+    ):
+        target.delivery_pin = source.delivery_pin
+
+
 async def load_draft(
     business: BusinessApi, context: AgentRuntimeContext, draft_id: int
 ) -> TaskDraftView:
@@ -108,6 +125,8 @@ async def save_draft(
     draft: TaskDraftView | None = None,
 ) -> TaskDraftView:
     body.campus = SaveTaskDraftRequestCampus.主校区
+    if draft is not None:
+        keep_pins(draft, body)
     if not context.run.draft_write_uncertain:
         operation = (
             create_task_draft.asyncio_detailed(client=business.client, body=body)

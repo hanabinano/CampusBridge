@@ -14,6 +14,7 @@ from campusbridge_agent.clients.drafts import (
     DraftFields,
     draft_reference,
     editable_fields,
+    keep_pins,
     save_draft,
 )
 from campusbridge_agent.clients.generated.api.tasks import (
@@ -74,6 +75,7 @@ class TaskTerms(ApprovalReference):
 
 class TaskEdit(TaskTerms, BusinessDraftFields):
     route_hint_available: StrictBool
+    map_pins_available: StrictBool = False
 
     def request(self) -> EditTaskRequest:
         return EditTaskRequest.from_dict(
@@ -81,7 +83,7 @@ class TaskEdit(TaskTerms, BusinessDraftFields):
                 mode="json",
                 by_alias=True,
                 exclude_unset=True,
-                exclude={"task_id", "route_hint_available"},
+                exclude={"task_id", "route_hint_available", "map_pins_available"},
             )
         )
 
@@ -266,11 +268,15 @@ def task_tools(business: BusinessApi) -> list[BusinessTool]:
         notice = "保存后重新检查内容，可能转为待审核。"
         if task.route_hint:
             notice += "沿用原私密交付提示，请在原生详情核对。"
+        has_pins = bool(task.location_pin or task.delivery_pin)
+        if has_pins:
+            notice += "未修改的地点将保留原地图标记，改动的地点需重新选点。"
         reference = TaskEdit.model_validate(
             {
                 "taskId": task_id,
                 "termsVersion": required(task.terms_version),
                 "routeHintAvailable": bool(task.route_hint),
+                **({"mapPinsAvailable": True} if has_pins else {}),
                 **{key: value for key, value in updated.items() if value is not None},
             }
         )
@@ -285,11 +291,13 @@ def task_tools(business: BusinessApi) -> list[BusinessTool]:
         """审批后修改本人招募中的任务，fields 仅传本次修改，不更改报酬类型或金额。"""
         approved = approved_reference(runtime, TaskEdit)
         body = approved.request()
-        if approved.route_hint_available:
+        if approved.route_hint_available or approved.map_pins_available:
             task = await load_task(business, runtime.context, approved.task_id)
             if task.terms_version != approved.terms_version:
                 raise BusinessApiError(AgentErrorCode.APPROVAL_STALE, "任务约定已更新，请重新核对")
-            body.route_hint = task.route_hint
+            keep_pins(task, body)
+            if approved.route_hint_available:
+                body.route_hint = task.route_hint
         result = await business.call(
             runtime.context,
             edit_task_api.asyncio_detailed(
@@ -309,7 +317,9 @@ def task_tools(business: BusinessApi) -> list[BusinessTool]:
         fields = editable_fields(task)
         fields.pop("deadline", None)
         fields.pop("deliveryDeadline", None)
-        return await save_draft(business, context, SaveTaskDraftRequest.from_dict(fields))
+        body = SaveTaskDraftRequest.from_dict(fields)
+        keep_pins(task, body)
+        return await save_draft(business, context, body)
 
     @tool
     async def copy_task_to_draft(task_id: PositiveId, runtime: BusinessRuntime) -> Command[str]:

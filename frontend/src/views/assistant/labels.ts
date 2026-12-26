@@ -9,6 +9,7 @@ const fieldNames: Record<string, string> = {
   proofId: '凭证编号', proofDescription: '完成说明', taskId: '任务编号', termsVersion: '约定版本',
   draftId: '草稿编号', draftVersion: '草稿版本', deadline: '招募截止', deliveryDeadline: '送达截止',
   completionStandard: '验收标准', draftUpdatedAt: '草稿更新时间', routeHintAvailable: '含私密提示',
+  mapPinsAvailable: '含地图标记',
   destination: '送达地点', pickup: '取件地点', completedCount: '完成次数', reviewCount: '评价次数',
   positiveRate: '好评率', proof: '凭证信息', note: '补充说明', requireProof: '需要凭证',
   applicationId: '申请编号', candidateId: '申请人编号', applicantId: '申请人编号', applicantName: '申请人',
