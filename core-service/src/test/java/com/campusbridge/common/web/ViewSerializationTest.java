@@ -60,7 +60,7 @@ class ViewSerializationTest {
         var taskFields = List.of(
                         "id", "requesterId", "providerId", "requesterName", "providerName", "category",
                         "matchingMode", "title", "description", "campus", "location", "deliveryLocation",
-                        "deadline", "deliveryDeadline", "rewardType",
+                        "locationPin", "deliveryPin", "deadline", "deliveryDeadline", "rewardType",
                         "rewardDescription", "rewardAmount", "completionStandard", "requiresProof",
                         "termsVersion", "routeHint", "acceptedAt", "completedAt", "cancelledAt",
                         "cancellationReason", "candidateCount", "rejectionReason",

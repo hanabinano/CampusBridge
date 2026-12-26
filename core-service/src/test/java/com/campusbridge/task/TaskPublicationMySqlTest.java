@@ -41,7 +41,7 @@ class TaskPublicationMySqlTest extends TaskMySqlSupport {
         assertThat(drafts.list(asVerified(provider))).isEmpty();
         assertThat(drafts.get(asVerified(owner), first.id()).rewardType()).isEqualTo(RewardType.ONLINE);
         var cleared = new SaveTaskDraftRequest(null, null, "新标题", null, null, null, null, null,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null);
         assertThat(first.draftVersion()).isOne();
         var saved = drafts.update(asVerified(owner), first.id(), first.draftVersion(), cleared);
         assertThat(saved.rewardType()).isNull();
@@ -69,7 +69,7 @@ class TaskPublicationMySqlTest extends TaskMySqlSupport {
     void staleDraftCannotOverwriteDeleteOrPublishANewerSave() {
         var seen = drafts.create(asVerified(owner), draftForm());
         var revised = new SaveTaskDraftRequest(null, null, "新版需求", null, null, null, null, null,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null);
         var saved = drafts.update(asVerified(owner), seen.id(), seen.draftVersion(), revised);
         for (Runnable stale : List.<Runnable>of(
                 () -> drafts.update(asVerified(owner), seen.id(), seen.draftVersion(), draftForm()),
@@ -144,7 +144,7 @@ class TaskPublicationMySqlTest extends TaskMySqlSupport {
         var before = points.account(owner);
         var request = new CreateTaskRequest(TaskCategory.ERRAND, null, "取书", "从图书馆取书", Campus.主校区, "一楼",
                 null, LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(2),
-                RewardType.ONLINE, null, "送到服务台", false, null, Integer.MAX_VALUE);
+                RewardType.ONLINE, null, "送到服务台", false, null, Integer.MAX_VALUE, null, null);
         assertRejected(ErrorCode.INSUFFICIENT_POINTS, () -> tasks.createTask(asVerified(owner), request));
         assertThat(points.account(owner)).isEqualTo(before);
         assertThat(count("SELECT COUNT(*) FROM tasks WHERE requester_id=?", owner)).isOne();
@@ -198,7 +198,7 @@ class TaskPublicationMySqlTest extends TaskMySqlSupport {
         var deadline = LocalDateTime.now().plusDays(1);
         var free = new CreateTaskRequest(TaskCategory.ERRAND, MatchingMode.APPLICATION, "帮忙取书", "图书馆取书",
                 Campus.主校区, "一楼", null, deadline, deadline.plusDays(1), RewardType.FREE, null, "送到服务台",
-                false, null, null);
+                false, null, null, null, null);
         long open = tasks.createTask(asVerified(owner), free).id();
         long application = apply(open, provider);
         long review = tasks.createTask(asVerified(owner), form("签到", MatchingMode.APPLICATION)).id();
@@ -254,7 +254,7 @@ class TaskPublicationMySqlTest extends TaskMySqlSupport {
         var recruitment = LocalDateTime.now().plusDays(1);
         for (var deadline : List.of(recruitment, recruitment.minusMinutes(1), recruitment.plusDays(30))) {
             var request = new CreateTaskRequest(TaskCategory.ERRAND, null, "取书", "图书馆取书", Campus.主校区, "一楼",
-                    null, recruitment, deadline, RewardType.ONLINE, null, "送到服务台", false, null, 12);
+                    null, recruitment, deadline, RewardType.ONLINE, null, "送到服务台", false, null, 12, null, null);
             assertRejected(ErrorCode.VALIDATION_FAILED, () -> tasks.createTask(asVerified(owner), request));
         }
         assertThat(count("SELECT COUNT(*) FROM payment_orders WHERE payer_id=?", owner)).isZero();
@@ -266,6 +266,6 @@ class TaskPublicationMySqlTest extends TaskMySqlSupport {
 
     private SaveTaskDraftRequest draftForm() {
         return new SaveTaskDraftRequest(null, null, null, null, null, null, null, null, null, RewardType.ONLINE,
-                null, null, null, null, null);
+                null, null, null, null, null, null, null);
     }
 }

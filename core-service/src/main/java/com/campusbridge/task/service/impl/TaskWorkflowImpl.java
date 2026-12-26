@@ -14,6 +14,7 @@ import com.campusbridge.task.entity.TaskApplication;
 import com.campusbridge.task.entity.TaskHistory;
 import com.campusbridge.task.enums.ApplicationStatus;
 import com.campusbridge.task.enums.CancellationReason;
+import com.campusbridge.task.enums.DeliveryStage;
 import com.campusbridge.task.enums.NegotiationExpiry;
 import com.campusbridge.task.enums.NegotiationStatus;
 import com.campusbridge.task.enums.RewardType;
@@ -40,6 +41,7 @@ public class TaskWorkflowImpl implements TaskWorkflow {
     private final ApplicationEventPublisher events;
     private final TaskNegotiationMapper negotiations;
     private final EscrowService escrow;
+    private final DeliveryPositions positions;
 
     @Override
     public Task lock(long id) {
@@ -61,6 +63,9 @@ public class TaskWorkflowImpl implements TaskWorkflow {
     @Override
     public void save(Task task, TaskStatus expected) {
         TaskWorkflow.require(tasks.updateFromStatus(task, expected) == 1);
+        if (task.getStatus() != TaskStatus.IN_PROGRESS || task.getDeliveryStage() == DeliveryStage.ARRIVED) {
+            positions.clear(task.getId());
+        }
     }
 
     @Override

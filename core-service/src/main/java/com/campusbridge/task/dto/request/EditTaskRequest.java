@@ -32,10 +32,14 @@ public record EditTaskRequest(
         @Schema(description = "私密交付提示，可填写联系方式")
         @Size(max = 300) String routeHint,
         @Schema(types = {"integer", "null"}, minimum = "1", description = "线上支付任务正式提交时须填正整数金额（元）")
-        @Positive Integer rewardAmount) {
+        @Positive Integer rewardAmount,
+        @Schema(description = "公开任务或取件地图标记，校内地标编号或手动选取的十米网格")
+        @Size(max = 40) String locationPin,
+        @Schema(description = "公开交付地图标记，与交付地点一同填写")
+        @Size(max = 40) String deliveryPin) {
     public CreateTaskRequest terms() {
         return new CreateTaskRequest(category, matchingMode, title, description, campus, location, deliveryLocation,
                 deadline, deliveryDeadline, rewardType, rewardDescription, completionStandard, requiresProof,
-                routeHint, rewardAmount);
+                routeHint, rewardAmount, locationPin, deliveryPin);
     }
 }

@@ -10,6 +10,8 @@ from .api_response_completion_proof_view import ApiResponseCompletionProofView
 from .api_response_conversation_view import ApiResponseConversationView
 from .api_response_dashboard_summary import ApiResponseDashboardSummary
 from .api_response_dashboard_trend import ApiResponseDashboardTrend
+from .api_response_delivery_journey_view import ApiResponseDeliveryJourneyView
+from .api_response_delivery_lease_view import ApiResponseDeliveryLeaseView
 from .api_response_dispute_view import ApiResponseDisputeView
 from .api_response_home_recommendations_view import ApiResponseHomeRecommendationsView
 from .api_response_list_content_title_view import ApiResponseListContentTitleView
@@ -183,6 +185,13 @@ from .dashboard_summary import DashboardSummary
 from .dashboard_todo import DashboardTodo
 from .dashboard_todo_type import DashboardTodoType
 from .dashboard_trend import DashboardTrend
+from .delivery_journey_view import DeliveryJourneyView
+from .delivery_journey_view_stage import DeliveryJourneyViewStage
+from .delivery_lease_view import DeliveryLeaseView
+from .delivery_position_request import DeliveryPositionRequest
+from .delivery_position_view import DeliveryPositionView
+from .delivery_stage_request import DeliveryStageRequest
+from .delivery_stage_request_stage import DeliveryStageRequestStage
 from .disable_account_request import DisableAccountRequest
 from .dismiss_report_request import DismissReportRequest
 from .dispute_evidence_request import DisputeEvidenceRequest
@@ -359,6 +368,7 @@ from .save_task_draft_request_matching_mode import SaveTaskDraftRequestMatchingM
 from .save_task_draft_request_reward_type import SaveTaskDraftRequestRewardType
 from .send_image_message_body import SendImageMessageBody
 from .send_message_request import SendMessageRequest
+from .stop_delivery_sharing_request import StopDeliverySharingRequest
 from .submit_completion_request import SubmitCompletionRequest
 from .submit_completion_with_images_files_body import (
     SubmitCompletionWithImagesFilesBody,
@@ -457,6 +467,8 @@ __all__ = (
     "ApiResponseConversationView",
     "ApiResponseDashboardSummary",
     "ApiResponseDashboardTrend",
+    "ApiResponseDeliveryJourneyView",
+    "ApiResponseDeliveryLeaseView",
     "ApiResponseDisputeView",
     "ApiResponseHomeRecommendationsView",
     "ApiResponseListContentTitleView",
@@ -584,6 +596,13 @@ __all__ = (
     "DashboardTodo",
     "DashboardTodoType",
     "DashboardTrend",
+    "DeliveryJourneyView",
+    "DeliveryJourneyViewStage",
+    "DeliveryLeaseView",
+    "DeliveryPositionRequest",
+    "DeliveryPositionView",
+    "DeliveryStageRequest",
+    "DeliveryStageRequestStage",
     "DisableAccountRequest",
     "DismissReportRequest",
     "DisputeEvidenceRequest",
@@ -760,6 +779,7 @@ __all__ = (
     "SaveTaskDraftRequestRewardType",
     "SendImageMessageBody",
     "SendMessageRequest",
+    "StopDeliverySharingRequest",
     "SubmitCompletionRequest",
     "SubmitCompletionWithImagesFilesBody",
     "SubmitVerificationImageBody",

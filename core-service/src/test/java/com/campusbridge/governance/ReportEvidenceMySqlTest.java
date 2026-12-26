@@ -115,7 +115,7 @@ class ReportEvidenceMySqlTest extends GovernanceMySqlSupport {
         String privateText = "取物要签到后走侧门，联系 student@example.test";
         var creation = new CreateTaskRequest(TaskCategory.ERRAND, null, "取物", "领取寄存物",
                 Campus.主校区, "一号楼", null, deadline, deadline.plusDays(1),
-                RewardType.ONLINE, null, "送达", false, privateText, 20);
+                RewardType.ONLINE, null, "送达", false, privateText, 20, null, null);
         long task = tasks.createTask(asVerified(owner), creation).id();
         long report = reports.submit(asCaller(admin, UserRole.ADMIN, false),
                 new CreateReport(ReportTarget.TASK, task, "违规任务", "请核对")).id();

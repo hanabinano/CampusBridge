@@ -5693,6 +5693,295 @@ paths:
       summary: 读取完成凭证图片
       tags:
       - 任务与履约
+  /tasks/{taskId}/delivery:
+    get:
+      operationId: getDeliveryJourney
+      parameters:
+      - in: path
+        name: taskId
+        required: true
+        schema:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseDeliveryJourneyView"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 未认证或访问令牌无效
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 无权执行此操作
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 请求的资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 资源状态冲突
+      security:
+      - bearerAuth: []
+      summary: 仅由任务双方查询当前取送进度与共享位置
+      tags:
+      - 任务与履约
+  /tasks/{taskId}/delivery/position:
+    put:
+      operationId: updateDeliveryPosition
+      parameters:
+      - in: path
+        name: taskId
+        required: true
+        schema:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryPositionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseVoid"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 未认证或访问令牌无效
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 无权执行此操作
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 请求的资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 资源状态冲突
+      security:
+      - bearerAuth: []
+      summary: 上报本次授权下最新的校内网格位置
+      tags:
+      - 任务与履约
+  /tasks/{taskId}/delivery/sharing:
+    post:
+      operationId: startDeliverySharing
+      parameters:
+      - in: path
+        name: taskId
+        required: true
+        schema:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskVersionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseDeliveryLeaseView"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 未认证或访问令牌无效
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 无权执行此操作
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 请求的资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 资源状态冲突
+      security:
+      - bearerAuth: []
+      summary: 接单人单独授权本次配送位置共享
+      tags:
+      - 任务与履约
+  /tasks/{taskId}/delivery/sharing/stop:
+    post:
+      operationId: stopDeliverySharing
+      parameters:
+      - in: path
+        name: taskId
+        required: true
+        schema:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StopDeliverySharingRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseVoid"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 未认证或访问令牌无效
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 无权执行此操作
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 请求的资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 资源状态冲突
+      security:
+      - bearerAuth: []
+      summary: 停止本次共享并立即移除网格位置
+      tags:
+      - 任务与履约
+  /tasks/{taskId}/delivery/stage:
+    put:
+      operationId: advanceDeliveryStage
+      parameters:
+      - in: path
+        name: taskId
+        required: true
+        schema:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryStageRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseDeliveryJourneyView"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 未认证或访问令牌无效
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 无权执行此操作
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 请求的资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 资源状态冲突
+      security:
+      - bearerAuth: []
+      summary: 接单人按顺序更新取送进度
+      tags:
+      - 任务与履约
   /tasks/{taskId}/disputes:
     post:
       operationId: openWithImages
@@ -7209,6 +7498,30 @@ components:
           type: string
         meta:
           $ref: "#/components/schemas/ResponseMeta"
+    ApiResponseDeliveryJourneyView:
+      type: object
+      description: 接口成功响应
+      properties:
+        code:
+          type: string
+        data:
+          $ref: "#/components/schemas/DeliveryJourneyView"
+        message:
+          type: string
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+    ApiResponseDeliveryLeaseView:
+      type: object
+      description: 接口成功响应
+      properties:
+        code:
+          type: string
+        data:
+          $ref: "#/components/schemas/DeliveryLeaseView"
+        message:
+          type: string
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
     ApiResponseDisputeView:
       type: object
       description: 接口成功响应
@@ -8444,6 +8757,8 @@ components:
           description: 任务截止时间，仅任务条目返回
         deliveryLocation:
           type: string
+        deliveryPin:
+          type: string
         imageCount:
           type: integer
           format: int32
@@ -8464,6 +8779,8 @@ components:
         location:
           type: string
           description: 任务地点，仅任务条目返回
+        locationPin:
+          type: string
         markCount:
           type: integer
           format: int32
@@ -8717,6 +9034,11 @@ components:
           type: string
           maxLength: 120
           minLength: 0
+        deliveryPin:
+          type: string
+          description: 公开交付地图标记，与交付地点一同填写
+          maxLength: 40
+          minLength: 0
         description:
           type: string
           maxLength: 2000
@@ -8725,6 +9047,11 @@ components:
           type: string
           maxLength: 120
           minLength: 1
+        locationPin:
+          type: string
+          description: 公开任务或取件地图标记，校内地标编号或手动选取的十米网格
+          maxLength: 40
+          minLength: 0
         matchingMode:
           type: string
           description: 省略时沿用品类默认模式
@@ -8877,6 +9204,103 @@ components:
           items:
             type: integer
             format: int64
+    DeliveryJourneyView:
+      type: object
+      description: 仅进行中的取送任务双方可查，无共享或位置过期时无 position
+      properties:
+        position:
+          $ref: "#/components/schemas/DeliveryPositionView"
+        serverTime:
+          type: string
+          format: date-time
+        stage:
+          type: string
+          description: 接单人主动更新的取送进度，不代表已提交交付凭证或完成验收
+          enum:
+          - TO_PICKUP
+          - DELIVERING
+          - ARRIVED
+        stageAt:
+          type: string
+          format: date-time
+    DeliveryLeaseView:
+      type: object
+      description: 本次主动共享的标识与最长授权截止时间。60 秒无新位置自动失效
+      properties:
+        endsAt:
+          type: string
+          format: date-time
+        leaseId:
+          type: string
+          format: uuid
+    DeliveryPositionRequest:
+      type: object
+      description: 配送方单次授权下的校内 25 米网格位置。不得传入经纬度、轨迹或收件信息
+      properties:
+        accuracy:
+          type: integer
+          format: int32
+          maximum: 100
+          minimum: 25
+        leaseId:
+          type: string
+          format: uuid
+        sequence:
+          type: integer
+          format: int32
+          exclusiveMinimum: 0
+        x:
+          type: integer
+          format: int32
+          maximum: 750
+          minimum: -750
+        z:
+          type: integer
+          format: int32
+          maximum: 750
+          minimum: -750
+      required:
+      - accuracy
+      - leaseId
+      - sequence
+      - x
+      - z
+    DeliveryPositionView:
+      type: object
+      description: 仅双方可见的最新位置，网格单位为米。过期立即停止展示
+      properties:
+        accuracy:
+          type: integer
+          format: int32
+        expiresAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        x:
+          type: integer
+          format: int32
+        z:
+          type: integer
+          format: int32
+    DeliveryStageRequest:
+      type: object
+      properties:
+        stage:
+          type: string
+          description: 接单人主动更新的取送进度，不代表已提交交付凭证或完成验收
+          enum:
+          - TO_PICKUP
+          - DELIVERING
+          - ARRIVED
+        termsVersion:
+          type: integer
+          format: int32
+          exclusiveMinimum: 0
+      required:
+      - stage
+      - termsVersion
     DisableAccountRequest:
       type: object
       properties:
@@ -8963,6 +9387,11 @@ components:
           type: string
           maxLength: 120
           minLength: 0
+        deliveryPin:
+          type: string
+          description: 公开交付地图标记，与交付地点一同填写
+          maxLength: 40
+          minLength: 0
         description:
           type: string
           maxLength: 2000
@@ -8971,6 +9400,11 @@ components:
           type: string
           maxLength: 120
           minLength: 1
+        locationPin:
+          type: string
+          description: 公开任务或取件地图标记，校内地标编号或手动选取的十米网格
+          maxLength: 40
+          minLength: 0
         matchingMode:
           type: string
           description: 省略时沿用品类默认模式
@@ -10296,10 +10730,14 @@ components:
           format: date-time
         deliveryLocation:
           type: string
+        deliveryPin:
+          type: string
         id:
           type: integer
           format: int64
         location:
+          type: string
+        locationPin:
           type: string
         matchingMode:
           type: string
@@ -10862,6 +11300,11 @@ components:
           type: string
           maxLength: 120
           minLength: 0
+        deliveryPin:
+          type: string
+          description: 公开交付地图标记，与交付地点一同填写
+          maxLength: 40
+          minLength: 0
         description:
           type: string
           maxLength: 2000
@@ -10869,6 +11312,11 @@ components:
         location:
           type: string
           maxLength: 120
+          minLength: 0
+        locationPin:
+          type: string
+          description: 公开任务或取件地图标记，校内地标编号或手动选取的十米网格
+          maxLength: 40
           minLength: 0
         matchingMode:
           type: string
@@ -10921,6 +11369,14 @@ components:
           $ref: "#/components/schemas/MessageContext"
       required:
       - content
+    StopDeliverySharingRequest:
+      type: object
+      properties:
+        leaseId:
+          type: string
+          format: uuid
+      required:
+      - leaseId
     SubmitCompletionRequest:
       type: object
       properties:
@@ -11062,6 +11518,8 @@ components:
           format: date-time
         deliveryLocation:
           type: string
+        deliveryPin:
+          type: string
         description:
           type: string
         dispute:
@@ -11080,6 +11538,8 @@ components:
           type: integer
           format: int64
         location:
+          type: string
+        locationPin:
           type: string
         matchingMode:
           type: string
@@ -11236,6 +11696,8 @@ components:
           format: date-time
         deliveryLocation:
           type: string
+        deliveryPin:
+          type: string
         description:
           type: string
         draftVersion:
@@ -11246,6 +11708,8 @@ components:
           type: integer
           format: int64
         location:
+          type: string
+        locationPin:
           type: string
         matchingMode:
           type: string
@@ -11411,12 +11875,16 @@ components:
           format: date-time
         deliveryLocation:
           type: string
+        deliveryPin:
+          type: string
         description:
           type: string
         id:
           type: integer
           format: int64
         location:
+          type: string
+        locationPin:
           type: string
         matchingMode:
           type: string
@@ -11649,12 +12117,16 @@ components:
           format: date-time
         deliveryLocation:
           type: string
+        deliveryPin:
+          type: string
         description:
           type: string
         id:
           type: integer
           format: int64
         location:
+          type: string
+        locationPin:
           type: string
         matchingMode:
           type: string

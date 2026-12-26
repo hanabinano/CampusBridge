@@ -29,8 +29,10 @@ class SaveTaskDraftRequest:
         deadline (datetime.datetime | Unset):
         delivery_deadline (datetime.datetime | Unset):
         delivery_location (str | Unset):
+        delivery_pin (str | Unset): 公开交付地图标记，与交付地点一同填写
         description (str | Unset):
         location (str | Unset):
+        location_pin (str | Unset): 公开任务或取件地图标记，校内地标编号或手动选取的十米网格
         matching_mode (SaveTaskDraftRequestMatchingMode | Unset): 省略时沿用品类默认模式
         requires_proof (bool | Unset):
         reward_amount (int | None | Unset): 线上支付任务正式提交时须填正整数金额（元）
@@ -46,8 +48,10 @@ class SaveTaskDraftRequest:
     deadline: datetime.datetime | Unset = UNSET
     delivery_deadline: datetime.datetime | Unset = UNSET
     delivery_location: str | Unset = UNSET
+    delivery_pin: str | Unset = UNSET
     description: str | Unset = UNSET
     location: str | Unset = UNSET
+    location_pin: str | Unset = UNSET
     matching_mode: SaveTaskDraftRequestMatchingMode | Unset = UNSET
     requires_proof: bool | Unset = UNSET
     reward_amount: int | None | Unset = UNSET
@@ -78,9 +82,13 @@ class SaveTaskDraftRequest:
 
         delivery_location = self.delivery_location
 
+        delivery_pin = self.delivery_pin
+
         description = self.description
 
         location = self.location
+
+        location_pin = self.location_pin
 
         matching_mode: str | Unset = UNSET
         if not isinstance(self.matching_mode, Unset):
@@ -123,10 +131,14 @@ class SaveTaskDraftRequest:
             field_dict["deliveryDeadline"] = delivery_deadline
         if delivery_location is not UNSET:
             field_dict["deliveryLocation"] = delivery_location
+        if delivery_pin is not UNSET:
+            field_dict["deliveryPin"] = delivery_pin
         if description is not UNSET:
             field_dict["description"] = description
         if location is not UNSET:
             field_dict["location"] = location
+        if location_pin is not UNSET:
+            field_dict["locationPin"] = location_pin
         if matching_mode is not UNSET:
             field_dict["matchingMode"] = matching_mode
         if requires_proof is not UNSET:
@@ -179,9 +191,13 @@ class SaveTaskDraftRequest:
 
         delivery_location = d.pop("deliveryLocation", UNSET)
 
+        delivery_pin = d.pop("deliveryPin", UNSET)
+
         description = d.pop("description", UNSET)
 
         location = d.pop("location", UNSET)
+
+        location_pin = d.pop("locationPin", UNSET)
 
         _matching_mode = d.pop("matchingMode", UNSET)
         matching_mode: SaveTaskDraftRequestMatchingMode | Unset
@@ -230,8 +246,10 @@ class SaveTaskDraftRequest:
             deadline=deadline,
             delivery_deadline=delivery_deadline,
             delivery_location=delivery_location,
+            delivery_pin=delivery_pin,
             description=description,
             location=location,
+            location_pin=location_pin,
             matching_mode=matching_mode,
             requires_proof=requires_proof,
             reward_amount=reward_amount,

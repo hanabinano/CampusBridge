@@ -262,6 +262,8 @@ public class TaskServiceImpl implements TaskService {
         task.setCampus(form.campus());
         task.setLocation(form.location());
         task.setDeliveryLocation(form.deliveryLocation());
+        task.setLocationPin(CampusGrid.pin(form.locationPin(), form.location(), "locationPin"));
+        task.setDeliveryPin(CampusGrid.pin(form.deliveryPin(), form.deliveryLocation(), "deliveryPin"));
         task.setDeadline(toSeconds(form.deadline()));
         task.setDeliveryDeadline(toSeconds(form.deliveryDeadline()));
         task.setRewardType(form.rewardType());

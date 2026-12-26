@@ -65,6 +65,22 @@ HTTP 路径统一以 `/api/v1` 为前缀。本文仅说明公共响应与错误�
 | 管理员提交争议终局裁决 | 请求体 `latestEvidenceId`（无补证为 `0`） | 防止忽略查阅后新增的双方举证材料 |
 | 管理员合并驳回或处分举报 | 请求体 `scope`（`reportCount`、`latestReportId`） | 防止忽略查阅后新增的同目标举报 |
 
+### 4.1 公开取送点与配送位置
+
+建单、修改、草稿和发布草稿沿用原有请求。可额外传入 `locationPin`、`deliveryPin`，分别绑定 `location`、`deliveryLocation`。标记为已登记的地标键（例如 `library`、`dorm3-b`）或 `grid:x:z`，其中 x 向东、z 向南，单位为米，必须为 10 的整数倍并位于主校区陆地范围。地址必需与对应标记同时提供，移除标记时保留文字即可。标记是公开约定，不能写入取件码、室号或经纬度。草稿版本和任务约定版本规则不变。
+
+下列路径以 `/api/v1/tasks/{taskId}/delivery` 为前缀。响应禁止缓存。仅登录的当前双方能读取，仅接单人能更新。任务应为 `IN_PROGRESS` 的 `ERRAND` 或 `AGENCY`，且未到自动取消时间。
+
+| 调用 | 请求与响应 |
+| --- | --- |
+| `GET` 根路径 | 返回 `stage`、`stageAt`、`serverTime`，以及仍有效的 `position`。未出发时阶段为空，无位置时隐藏移动标记 |
+| `PUT /stage` | 传 `termsVersion`、`stage`，按 `TO_PICKUP → DELIVERING → ARRIVED` 推进，返回最新视图。此接口不提交交付或验收 |
+| `POST /sharing` | 明确授权并取得新鲜定位后才传 `termsVersion`，返回 `leaseId` 与 `endsAt`。重复开启令原授权失效 |
+| `PUT /position` | 传 `leaseId`、递增正整数 `sequence` 及 `x`、`z`、`accuracy`。校内坐标就近取整到 25 米，精度上取整至 25、50、75、100 米。服务端只保留最新一条 |
+| `POST /sharing/stop` | 传 `leaseId`。仅撤销对应授权，可安全重试。任务结束后仍可撤销旧授权 |
+
+Web 只在打开任务路线时每 10 秒读取一次，上报最短间隔 5 秒。接收端按 `position.expiresAt - serverTime` 扣除请求耗时后清除标记。服务端按最后上报后 60 秒与首次授权后 30 分钟中较早的时间失效。过期、错序或版本冲突不得自动重新授权。授权编号只留在当前页面内存，不放入链接、日志、草稿或模型上下文。
+
 ## 5. 实时通道协议
 
 ### 5.1 私聊 WebSocket（`/api/v1/ws/chat`）

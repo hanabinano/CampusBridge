@@ -23,6 +23,8 @@ public record PublicTaskSummary(
         Campus campus,
         String location,
         String deliveryLocation,
+        String locationPin,
+        String deliveryPin,
         LocalDateTime deadline,
         LocalDateTime deliveryDeadline,
         LocalDateTime createdAt) {
@@ -36,7 +38,8 @@ public record PublicTaskSummary(
         return new PublicTaskSummary(task.getId(), task.getTitle(), summary,
                 task.getCategory(), task.getMatchingMode(), task.getStatus().publicStatus(),
                 task.getRewardType(), task.getRewardAmount(), task.getRewardDescription(), task.getCampus(),
-                task.getLocation(), task.getDeliveryLocation(), task.getDeadline(), task.getDeliveryDeadline(),
+                task.getLocation(), task.getDeliveryLocation(), task.getLocationPin(), task.getDeliveryPin(),
+                task.getDeadline(), task.getDeliveryDeadline(),
                 task.getCreatedAt());
     }
 }

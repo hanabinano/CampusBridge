@@ -48,12 +48,14 @@ class TaskDetailView:
         deadline (datetime.datetime | Unset):
         delivery_deadline (datetime.datetime | Unset):
         delivery_location (str | Unset):
+        delivery_pin (str | Unset):
         description (str | Unset):
         dispute (TaskDisputeView | Unset):
         escrow_status (TaskDetailViewEscrowStatus | Unset):
         history (list[TaskHistoryView] | Unset):
         id (int | Unset):
         location (str | Unset):
+        location_pin (str | Unset):
         matching_mode (TaskDetailViewMatchingMode | Unset): 接单模式
         my_role (TaskDetailViewMyRole | Unset):
         negotiations (list[NegotiationView] | Unset):
@@ -90,12 +92,14 @@ class TaskDetailView:
     deadline: datetime.datetime | Unset = UNSET
     delivery_deadline: datetime.datetime | Unset = UNSET
     delivery_location: str | Unset = UNSET
+    delivery_pin: str | Unset = UNSET
     description: str | Unset = UNSET
     dispute: TaskDisputeView | Unset = UNSET
     escrow_status: TaskDetailViewEscrowStatus | Unset = UNSET
     history: list[TaskHistoryView] | Unset = UNSET
     id: int | Unset = UNSET
     location: str | Unset = UNSET
+    location_pin: str | Unset = UNSET
     matching_mode: TaskDetailViewMatchingMode | Unset = UNSET
     my_role: TaskDetailViewMyRole | Unset = UNSET
     negotiations: list[NegotiationView] | Unset = UNSET
@@ -169,6 +173,8 @@ class TaskDetailView:
 
         delivery_location = self.delivery_location
 
+        delivery_pin = self.delivery_pin
+
         description = self.description
 
         dispute: dict[str, Any] | Unset = UNSET
@@ -189,6 +195,8 @@ class TaskDetailView:
         id = self.id
 
         location = self.location
+
+        location_pin = self.location_pin
 
         matching_mode: str | Unset = UNSET
         if not isinstance(self.matching_mode, Unset):
@@ -285,6 +293,8 @@ class TaskDetailView:
             field_dict["deliveryDeadline"] = delivery_deadline
         if delivery_location is not UNSET:
             field_dict["deliveryLocation"] = delivery_location
+        if delivery_pin is not UNSET:
+            field_dict["deliveryPin"] = delivery_pin
         if description is not UNSET:
             field_dict["description"] = description
         if dispute is not UNSET:
@@ -297,6 +307,8 @@ class TaskDetailView:
             field_dict["id"] = id
         if location is not UNSET:
             field_dict["location"] = location
+        if location_pin is not UNSET:
+            field_dict["locationPin"] = location_pin
         if matching_mode is not UNSET:
             field_dict["matchingMode"] = matching_mode
         if my_role is not UNSET:
@@ -432,6 +444,8 @@ class TaskDetailView:
 
         delivery_location = d.pop("deliveryLocation", UNSET)
 
+        delivery_pin = d.pop("deliveryPin", UNSET)
+
         description = d.pop("description", UNSET)
 
         _dispute = d.pop("dispute", UNSET)
@@ -460,6 +474,8 @@ class TaskDetailView:
         id = d.pop("id", UNSET)
 
         location = d.pop("location", UNSET)
+
+        location_pin = d.pop("locationPin", UNSET)
 
         _matching_mode = d.pop("matchingMode", UNSET)
         matching_mode: TaskDetailViewMatchingMode | Unset
@@ -567,12 +583,14 @@ class TaskDetailView:
             deadline=deadline,
             delivery_deadline=delivery_deadline,
             delivery_location=delivery_location,
+            delivery_pin=delivery_pin,
             description=description,
             dispute=dispute,
             escrow_status=escrow_status,
             history=history,
             id=id,
             location=location,
+            location_pin=location_pin,
             matching_mode=matching_mode,
             my_role=my_role,
             negotiations=negotiations,

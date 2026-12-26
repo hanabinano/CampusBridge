@@ -58,6 +58,7 @@ public interface TaskMapper extends BaseMapper<Task> {
                 .select(Task::getId, Task::getTitle, Task::getDescription, Task::getCategory, Task::getMatchingMode,
                         Task::getStatus, Task::getRewardType, Task::getRewardAmount, Task::getRewardDescription,
                         Task::getCampus, Task::getLocation, Task::getDeliveryLocation,
+                        Task::getLocationPin, Task::getDeliveryPin,
                         Task::getDeadline, Task::getDeliveryDeadline, Task::getCreatedAt)
                 .eq(Task::getRequesterId, userId)
                 .in(Task::getStatus, TaskStatus.OPEN, TaskStatus.IN_PROGRESS,

@@ -1607,6 +1607,12 @@ INSERT INTO task_drafts(id,requester_id,category,matching_mode,title,description
   (13,17,'TUTORING','APPLICATION','组会前找个听众','怕大家听到一半就不知道我在说啥了，想先试讲一遍。','主校区',NULL,@seed_time - INTERVAL 9 MINUTE,@seed_time - INTERVAL 7 MINUTE),
   (14,32,'ERRAND','DIRECT_ACCEPT','帮取两份打印好的简历',NULL,'主校区',NULL,@seed_time - INTERVAL 27 HOUR,@seed_time - INTERVAL 22 HOUR);
 
+-- 地图演示仅设置公开的地标。不生成实时位置，保留其他任务演示旧文本和手动确认。
+UPDATE tasks SET location_pin='humanities', delivery_pin='library', updated_at=updated_at WHERE id=10;
+UPDATE tasks SET location_pin='logistics', delivery_pin='dorm3', updated_at=updated_at WHERE id=15;
+UPDATE tasks SET location_pin='logistics', delivery_pin='dorm4', updated_at=updated_at WHERE id=101;
+UPDATE task_drafts SET location_pin='library', updated_at=updated_at WHERE id=6;
+
 INSERT INTO task_applications(id,task_id,applicant_id,message,status,created_at,handled_at) VALUES
   (1,2,4,'我也要去办场地报销，顺手的事','ACCEPTED',@seed_time - INTERVAL 71 HOUR,@seed_time - INTERVAL 70 HOUR),
   (2,4,6,'有车筐，刚好路过印店','ACCEPTED',@seed_time - INTERVAL 127 HOUR,@seed_time - INTERVAL 126 HOUR),

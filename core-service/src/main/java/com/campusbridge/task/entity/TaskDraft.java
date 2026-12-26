@@ -36,6 +36,10 @@ public class TaskDraft {
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String deliveryLocation;
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String locationPin;
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String deliveryPin;
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private LocalDateTime deadline;
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private LocalDateTime deliveryDeadline;

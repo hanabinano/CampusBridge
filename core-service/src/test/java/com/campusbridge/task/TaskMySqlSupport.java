@@ -66,13 +66,13 @@ abstract class TaskMySqlSupport extends MySqlTestSupport implements TestCaller {
         return new CreateTaskRequest(TaskCategory.ERRAND, mode, title, "从图书馆取书", Campus.主校区, "图书馆",
                 null, LocalDateTime.now().plusDays(2), LocalDateTime.now().plusDays(3),
                 RewardType.ONLINE, null, "送到服务台", false,
-                hint, 12);
+                hint, 12, null, null);
     }
 
     EditTaskRequest edit(String title, int version, int amount) {
         return new EditTaskRequest(version, TaskCategory.ERRAND, MatchingMode.APPLICATION, title, "调整地点",
                 Campus.主校区, "南门", null, LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(2),
-                RewardType.ONLINE, null, "送到", false, null, amount);
+                RewardType.ONLINE, null, "送到", false, null, amount, null, null);
     }
 
     long pendingTicket(long id) {

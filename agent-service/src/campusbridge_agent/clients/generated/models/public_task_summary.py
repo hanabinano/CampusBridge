@@ -28,8 +28,10 @@ class PublicTaskSummary:
         deadline (datetime.datetime | Unset):
         delivery_deadline (datetime.datetime | Unset):
         delivery_location (str | Unset):
+        delivery_pin (str | Unset):
         id (int | Unset):
         location (str | Unset):
+        location_pin (str | Unset):
         matching_mode (PublicTaskSummaryMatchingMode | Unset): 接单模式
         reward_amount (int | Unset): 线上支付报酬金额（元）
         reward_description (str | Unset):
@@ -45,8 +47,10 @@ class PublicTaskSummary:
     deadline: datetime.datetime | Unset = UNSET
     delivery_deadline: datetime.datetime | Unset = UNSET
     delivery_location: str | Unset = UNSET
+    delivery_pin: str | Unset = UNSET
     id: int | Unset = UNSET
     location: str | Unset = UNSET
+    location_pin: str | Unset = UNSET
     matching_mode: PublicTaskSummaryMatchingMode | Unset = UNSET
     reward_amount: int | Unset = UNSET
     reward_description: str | Unset = UNSET
@@ -79,9 +83,13 @@ class PublicTaskSummary:
 
         delivery_location = self.delivery_location
 
+        delivery_pin = self.delivery_pin
+
         id = self.id
 
         location = self.location
+
+        location_pin = self.location_pin
 
         matching_mode: str | Unset = UNSET
         if not isinstance(self.matching_mode, Unset):
@@ -118,10 +126,14 @@ class PublicTaskSummary:
             field_dict["deliveryDeadline"] = delivery_deadline
         if delivery_location is not UNSET:
             field_dict["deliveryLocation"] = delivery_location
+        if delivery_pin is not UNSET:
+            field_dict["deliveryPin"] = delivery_pin
         if id is not UNSET:
             field_dict["id"] = id
         if location is not UNSET:
             field_dict["location"] = location
+        if location_pin is not UNSET:
+            field_dict["locationPin"] = location_pin
         if matching_mode is not UNSET:
             field_dict["matchingMode"] = matching_mode
         if reward_amount is not UNSET:
@@ -179,9 +191,13 @@ class PublicTaskSummary:
 
         delivery_location = d.pop("deliveryLocation", UNSET)
 
+        delivery_pin = d.pop("deliveryPin", UNSET)
+
         id = d.pop("id", UNSET)
 
         location = d.pop("location", UNSET)
+
+        location_pin = d.pop("locationPin", UNSET)
 
         _matching_mode = d.pop("matchingMode", UNSET)
         matching_mode: PublicTaskSummaryMatchingMode | Unset
@@ -219,8 +235,10 @@ class PublicTaskSummary:
             deadline=deadline,
             delivery_deadline=delivery_deadline,
             delivery_location=delivery_location,
+            delivery_pin=delivery_pin,
             id=id,
             location=location,
+            location_pin=location_pin,
             matching_mode=matching_mode,
             reward_amount=reward_amount,
             reward_description=reward_description,

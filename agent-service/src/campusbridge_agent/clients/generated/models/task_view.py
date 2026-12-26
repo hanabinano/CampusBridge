@@ -35,9 +35,11 @@ class TaskView:
         deadline (datetime.datetime | Unset):
         delivery_deadline (datetime.datetime | Unset):
         delivery_location (str | Unset):
+        delivery_pin (str | Unset):
         description (str | Unset):
         id (int | Unset):
         location (str | Unset):
+        location_pin (str | Unset):
         matching_mode (TaskViewMatchingMode | Unset): 接单模式
         provider_id (int | Unset):
         provider_name (str | Unset):
@@ -67,9 +69,11 @@ class TaskView:
     deadline: datetime.datetime | Unset = UNSET
     delivery_deadline: datetime.datetime | Unset = UNSET
     delivery_location: str | Unset = UNSET
+    delivery_pin: str | Unset = UNSET
     description: str | Unset = UNSET
     id: int | Unset = UNSET
     location: str | Unset = UNSET
+    location_pin: str | Unset = UNSET
     matching_mode: TaskViewMatchingMode | Unset = UNSET
     provider_id: int | Unset = UNSET
     provider_name: str | Unset = UNSET
@@ -130,11 +134,15 @@ class TaskView:
 
         delivery_location = self.delivery_location
 
+        delivery_pin = self.delivery_pin
+
         description = self.description
 
         id = self.id
 
         location = self.location
+
+        location_pin = self.location_pin
 
         matching_mode: str | Unset = UNSET
         if not isinstance(self.matching_mode, Unset):
@@ -201,12 +209,16 @@ class TaskView:
             field_dict["deliveryDeadline"] = delivery_deadline
         if delivery_location is not UNSET:
             field_dict["deliveryLocation"] = delivery_location
+        if delivery_pin is not UNSET:
+            field_dict["deliveryPin"] = delivery_pin
         if description is not UNSET:
             field_dict["description"] = description
         if id is not UNSET:
             field_dict["id"] = id
         if location is not UNSET:
             field_dict["location"] = location
+        if location_pin is not UNSET:
+            field_dict["locationPin"] = location_pin
         if matching_mode is not UNSET:
             field_dict["matchingMode"] = matching_mode
         if provider_id is not UNSET:
@@ -312,11 +324,15 @@ class TaskView:
 
         delivery_location = d.pop("deliveryLocation", UNSET)
 
+        delivery_pin = d.pop("deliveryPin", UNSET)
+
         description = d.pop("description", UNSET)
 
         id = d.pop("id", UNSET)
 
         location = d.pop("location", UNSET)
+
+        location_pin = d.pop("locationPin", UNSET)
 
         _matching_mode = d.pop("matchingMode", UNSET)
         matching_mode: TaskViewMatchingMode | Unset
@@ -381,9 +397,11 @@ class TaskView:
             deadline=deadline,
             delivery_deadline=delivery_deadline,
             delivery_location=delivery_location,
+            delivery_pin=delivery_pin,
             description=description,
             id=id,
             location=location,
+            location_pin=location_pin,
             matching_mode=matching_mode,
             provider_id=provider_id,
             provider_name=provider_name,

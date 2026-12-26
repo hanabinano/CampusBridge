@@ -20,6 +20,8 @@ public record TaskDraftView(
         Campus campus,
         String location,
         String deliveryLocation,
+        String locationPin,
+        String deliveryPin,
         LocalDateTime deadline,
         LocalDateTime deliveryDeadline,
         RewardType rewardType,
@@ -35,7 +37,8 @@ public record TaskDraftView(
         return new TaskDraftView(draft.getId(), draft.getRequesterId(), draft.getDraftVersion(),
                 draft.getCategory(), draft.getMatchingMode(),
                 draft.getTitle(), draft.getDescription(), draft.getCampus(), draft.getLocation(),
-                draft.getDeliveryLocation(), draft.getDeadline(), draft.getDeliveryDeadline(),
+                draft.getDeliveryLocation(), draft.getLocationPin(), draft.getDeliveryPin(),
+                draft.getDeadline(), draft.getDeliveryDeadline(),
                 draft.getRewardType(), draft.getRewardDescription(),
                 draft.getRewardAmount(), draft.getCompletionStandard(), draft.getRequiresProof(), draft.getRouteHint(),
                 draft.getCreatedAt(), draft.getUpdatedAt());

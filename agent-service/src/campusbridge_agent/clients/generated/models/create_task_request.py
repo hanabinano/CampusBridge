@@ -32,6 +32,8 @@ class CreateTaskRequest:
         reward_type (CreateTaskRequestRewardType): 任务报酬方式（FREE 无偿，ONLINE 线上支付，OFFLINE 线下协商）
         title (str):
         delivery_location (str | Unset):
+        delivery_pin (str | Unset): 公开交付地图标记，与交付地点一同填写
+        location_pin (str | Unset): 公开任务或取件地图标记，校内地标编号或手动选取的十米网格
         matching_mode (CreateTaskRequestMatchingMode | Unset): 省略时沿用品类默认模式
         reward_amount (int | None | Unset): 线上支付任务正式提交时须填正整数金额（元）
         reward_description (None | str | Unset): 线下报酬正式提交时须填写说明，其他类型可留空
@@ -49,6 +51,8 @@ class CreateTaskRequest:
     reward_type: CreateTaskRequestRewardType
     title: str
     delivery_location: str | Unset = UNSET
+    delivery_pin: str | Unset = UNSET
+    location_pin: str | Unset = UNSET
     matching_mode: CreateTaskRequestMatchingMode | Unset = UNSET
     reward_amount: int | None | Unset = UNSET
     reward_description: None | str | Unset = UNSET
@@ -77,6 +81,10 @@ class CreateTaskRequest:
         title = self.title
 
         delivery_location = self.delivery_location
+
+        delivery_pin = self.delivery_pin
+
+        location_pin = self.location_pin
 
         matching_mode: str | Unset = UNSET
         if not isinstance(self.matching_mode, Unset):
@@ -114,6 +122,10 @@ class CreateTaskRequest:
         )
         if delivery_location is not UNSET:
             field_dict["deliveryLocation"] = delivery_location
+        if delivery_pin is not UNSET:
+            field_dict["deliveryPin"] = delivery_pin
+        if location_pin is not UNSET:
+            field_dict["locationPin"] = location_pin
         if matching_mode is not UNSET:
             field_dict["matchingMode"] = matching_mode
         if reward_amount is not UNSET:
@@ -149,6 +161,10 @@ class CreateTaskRequest:
         title = d.pop("title")
 
         delivery_location = d.pop("deliveryLocation", UNSET)
+
+        delivery_pin = d.pop("deliveryPin", UNSET)
+
+        location_pin = d.pop("locationPin", UNSET)
 
         _matching_mode = d.pop("matchingMode", UNSET)
         matching_mode: CreateTaskRequestMatchingMode | Unset
@@ -191,6 +207,8 @@ class CreateTaskRequest:
             reward_type=reward_type,
             title=title,
             delivery_location=delivery_location,
+            delivery_pin=delivery_pin,
+            location_pin=location_pin,
             matching_mode=matching_mode,
             reward_amount=reward_amount,
             reward_description=reward_description,

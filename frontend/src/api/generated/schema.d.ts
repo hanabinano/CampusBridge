@@ -2014,6 +2014,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/{taskId}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 仅由任务双方查询当前取送进度与共享位置 */
+        get: operations["getDeliveryJourney"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/delivery/position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 上报本次授权下最新的校内网格位置 */
+        put: operations["updateDeliveryPosition"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/delivery/sharing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 接单人单独授权本次配送位置共享 */
+        post: operations["startDeliverySharing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/delivery/sharing/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 停止本次共享并立即移除网格位置 */
+        post: operations["stopDeliverySharing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/delivery/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 接单人按顺序更新取送进度 */
+        put: operations["advanceDeliveryStage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{taskId}/disputes": {
         parameters: {
             query?: never;
@@ -2550,6 +2635,20 @@ export interface components {
         ApiResponseDashboardTrend: {
             code?: string;
             data?: components["schemas"]["DashboardTrend"];
+            message?: string;
+            meta?: components["schemas"]["ResponseMeta"];
+        };
+        /** @description 接口成功响应 */
+        ApiResponseDeliveryJourneyView: {
+            code?: string;
+            data?: components["schemas"]["DeliveryJourneyView"];
+            message?: string;
+            meta?: components["schemas"]["ResponseMeta"];
+        };
+        /** @description 接口成功响应 */
+        ApiResponseDeliveryLeaseView: {
+            code?: string;
+            data?: components["schemas"]["DeliveryLeaseView"];
             message?: string;
             meta?: components["schemas"]["ResponseMeta"];
         };
@@ -3242,6 +3341,7 @@ export interface components {
              */
             deadline?: string;
             deliveryLocation?: string;
+            deliveryPin?: string;
             /**
              * Format: int32
              * @description 帖子配图数量
@@ -3255,6 +3355,7 @@ export interface components {
             likeCount?: number;
             /** @description 任务地点，仅任务条目返回 */
             location?: string;
+            locationPin?: string;
             /**
              * Format: int32
              * @description 帖子收藏总数，任务条目为 0
@@ -3384,8 +3485,12 @@ export interface components {
             /** Format: date-time */
             deliveryDeadline: string;
             deliveryLocation?: string;
+            /** @description 公开交付地图标记，与交付地点一同填写 */
+            deliveryPin?: string;
             description: string;
             location: string;
+            /** @description 公开任务或取件地图标记，校内地标编号或手动选取的十米网格 */
+            locationPin?: string;
             /**
              * @description 省略时沿用品类默认模式
              * @enum {string}
@@ -3452,6 +3557,61 @@ export interface components {
             newTasks?: number[];
             newUsers?: number[];
         };
+        /** @description 仅进行中的取送任务双方可查，无共享或位置过期时无 position */
+        DeliveryJourneyView: {
+            position?: components["schemas"]["DeliveryPositionView"];
+            /** Format: date-time */
+            serverTime?: string;
+            /**
+             * @description 接单人主动更新的取送进度，不代表已提交交付凭证或完成验收
+             * @enum {string}
+             */
+            stage?: "TO_PICKUP" | "DELIVERING" | "ARRIVED";
+            /** Format: date-time */
+            stageAt?: string;
+        };
+        /** @description 本次主动共享的标识与最长授权截止时间。60 秒无新位置自动失效 */
+        DeliveryLeaseView: {
+            /** Format: date-time */
+            endsAt?: string;
+            /** Format: uuid */
+            leaseId?: string;
+        };
+        /** @description 配送方单次授权下的校内 25 米网格位置。不得传入经纬度、轨迹或收件信息 */
+        DeliveryPositionRequest: {
+            /** Format: int32 */
+            accuracy: number;
+            /** Format: uuid */
+            leaseId: string;
+            /** Format: int32 */
+            sequence: number;
+            /** Format: int32 */
+            x: number;
+            /** Format: int32 */
+            z: number;
+        };
+        /** @description 仅双方可见的最新位置，网格单位为米。过期立即停止展示 */
+        DeliveryPositionView: {
+            /** Format: int32 */
+            accuracy?: number;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int32 */
+            x?: number;
+            /** Format: int32 */
+            z?: number;
+        };
+        DeliveryStageRequest: {
+            /**
+             * @description 接单人主动更新的取送进度，不代表已提交交付凭证或完成验收
+             * @enum {string}
+             */
+            stage: "TO_PICKUP" | "DELIVERING" | "ARRIVED";
+            /** Format: int32 */
+            termsVersion: number;
+        };
         DisableAccountRequest: {
             /** Format: int32 */
             days?: number;
@@ -3492,8 +3652,12 @@ export interface components {
             /** Format: date-time */
             deliveryDeadline: string;
             deliveryLocation?: string;
+            /** @description 公开交付地图标记，与交付地点一同填写 */
+            deliveryPin?: string;
             description: string;
             location: string;
+            /** @description 公开任务或取件地图标记，校内地标编号或手动选取的十米网格 */
+            locationPin?: string;
             /**
              * @description 省略时沿用品类默认模式
              * @enum {string}
@@ -4186,9 +4350,11 @@ export interface components {
             /** Format: date-time */
             deliveryDeadline?: string;
             deliveryLocation?: string;
+            deliveryPin?: string;
             /** Format: int64 */
             id?: number;
             location?: string;
+            locationPin?: string;
             /**
              * @description 接单模式
              * @enum {string}
@@ -4487,8 +4653,12 @@ export interface components {
             /** Format: date-time */
             deliveryDeadline?: string;
             deliveryLocation?: string;
+            /** @description 公开交付地图标记，与交付地点一同填写 */
+            deliveryPin?: string;
             description?: string;
             location?: string;
+            /** @description 公开任务或取件地图标记，校内地标编号或手动选取的十米网格 */
+            locationPin?: string;
             /**
              * @description 省略时沿用品类默认模式
              * @enum {string}
@@ -4515,6 +4685,10 @@ export interface components {
         SendMessageRequest: {
             content: string;
             context?: components["schemas"]["MessageContext"];
+        };
+        StopDeliverySharingRequest: {
+            /** Format: uuid */
+            leaseId: string;
         };
         SubmitCompletionRequest: {
             description: string;
@@ -4590,6 +4764,7 @@ export interface components {
             /** Format: date-time */
             deliveryDeadline?: string;
             deliveryLocation?: string;
+            deliveryPin?: string;
             description?: string;
             dispute?: components["schemas"]["TaskDisputeView"];
             /** @enum {string} */
@@ -4598,6 +4773,7 @@ export interface components {
             /** Format: int64 */
             id?: number;
             location?: string;
+            locationPin?: string;
             /**
              * @description 接单模式
              * @enum {string}
@@ -4686,12 +4862,14 @@ export interface components {
             /** Format: date-time */
             deliveryDeadline?: string;
             deliveryLocation?: string;
+            deliveryPin?: string;
             description?: string;
             /** Format: int32 */
             draftVersion: number;
             /** Format: int64 */
             id?: number;
             location?: string;
+            locationPin?: string;
             /**
              * @description 接单模式
              * @enum {string}
@@ -4773,10 +4951,12 @@ export interface components {
             /** Format: date-time */
             deliveryDeadline?: string;
             deliveryLocation?: string;
+            deliveryPin?: string;
             description?: string;
             /** Format: int64 */
             id?: number;
             location?: string;
+            locationPin?: string;
             /**
              * @description 接单模式
              * @enum {string}
@@ -4909,10 +5089,12 @@ export interface components {
             /** Format: date-time */
             deliveryDeadline?: string;
             deliveryLocation?: string;
+            deliveryPin?: string;
             description?: string;
             /** Format: int64 */
             id?: number;
             location?: string;
+            locationPin?: string;
             /**
              * @description 接单模式
              * @enum {string}
@@ -10992,6 +11174,357 @@ export interface operations {
             };
             /** @description 未认证或访问令牌无效 */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getDeliveryJourney: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseDeliveryJourneyView"];
+                };
+            };
+            /** @description 请求参数错误 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 未认证或访问令牌无效 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 无权执行此操作 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 请求的资源不存在 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 资源状态冲突 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateDeliveryPosition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryPositionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+            /** @description 请求参数错误 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 未认证或访问令牌无效 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 无权执行此操作 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 请求的资源不存在 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 资源状态冲突 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    startDeliverySharing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseDeliveryLeaseView"];
+                };
+            };
+            /** @description 请求参数错误 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 未认证或访问令牌无效 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 无权执行此操作 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 请求的资源不存在 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 资源状态冲突 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stopDeliverySharing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopDeliverySharingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+            /** @description 请求参数错误 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 未认证或访问令牌无效 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 无权执行此操作 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 请求的资源不存在 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 资源状态冲突 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    advanceDeliveryStage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryStageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseDeliveryJourneyView"];
+                };
+            };
+            /** @description 请求参数错误 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 未认证或访问令牌无效 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 无权执行此操作 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 请求的资源不存在 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 资源状态冲突 */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -102,6 +102,9 @@ public class CompletionServiceImpl implements CompletionService {
         var minimum = now.plusHours(24);
         var original = task.getDeliveryDeadline();
         task.changeDeadline(original.isAfter(minimum) ? original : minimum);
+        // 被退回后可以重新配送，也可只补交凭证。上次的到达标记不能锁住新的行程。
+        task.setDeliveryStage(null);
+        task.setDeliveryStageAt(null);
         task.setStatus(TaskStatus.IN_PROGRESS);
         workflow.save(task, TaskStatus.PENDING_CONFIRMATION);
         workflow.record(task, TaskStatus.PENDING_CONFIRMATION, user, TaskEventType.COMPLETION_REJECTED, reason,
