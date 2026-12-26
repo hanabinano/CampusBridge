@@ -15,6 +15,11 @@ from campusbridge_agent.memory.long_term import (
 from campusbridge_agent.runtime import AgentRuntimeContext
 
 
+def fresh_user_id():
+    # Store records survive application restarts and repeated local pytest invocations.
+    return uuid4().int % 10**9 + 10_000
+
+
 def entry(content, source="USER_DECLARED"):
     return {
         "kind": "LongTermMemoryEntry",
@@ -64,11 +69,13 @@ async def check_extraction_and_recall(store, index):
         )
     )
     memories = MemoryService(store, model, index=index)
-    context = AgentRuntimeContext(801, "test", UserViewRole.USER, True, "test-token", "trace")
+    context = AgentRuntimeContext(
+        fresh_user_id(), "test", UserViewRole.USER, True, "test-token", "trace"
+    )
     memories.schedule(context, "今天帮我找东校区任务，我通常偏好在东校区取件")
     await asyncio.gather(*memories._tasks)
     assert any("今天帮我找东校区任务" in str(message.content) for message in model.calls[0])
-    namespace = user_namespace(801, "memories")
+    namespace = user_namespace(context.user_id, "memories")
     items = await store.asearch(namespace, limit=10)
     assert len(items) == 1, items
     assert items[0].value["content"]["content"] == "偏好在东校区取件"
@@ -90,14 +97,15 @@ async def check_extraction_and_recall(store, index):
 
 async def test_existing_profile_keeps_other_preferences_after_campus_change(app):
     store = app.state.services.database.store
+    user_id = fresh_user_id()
     await store.aput(
-        user_namespace(904, "profile"),
+        user_namespace(user_id, "profile"),
         "default",
         {"preferred_campuses": ["旧校区甲", "旧校区乙"], "reward_preference": "积分"},
         index=False,
     )
     async with http_client(app) as client:
-        response = await client.get(f"{PREFIX}/memories", headers=auth_headers(904))
+        response = await client.get(f"{PREFIX}/memories", headers=auth_headers(user_id))
         assert response.json()["data"]["profile"] == {
             "preferredCampuses": ["主校区"],
             "rewardPreference": "积分",
@@ -107,10 +115,11 @@ async def test_existing_profile_keeps_other_preferences_after_campus_change(app)
 async def test_memory_management_routes_are_bound_to_current_user(app):
     store = app.state.services.database.store
     key = str(uuid4())
-    await store.aput(user_namespace(901, "memories"), key, entry("常在图书馆附近接单"))
+    user_id = fresh_user_id()
+    await store.aput(user_namespace(user_id, "memories"), key, entry("常在图书馆附近接单"))
     async with http_client(app) as client:
         url = f"{PREFIX}/memories"
-        alice, bob = auth_headers(901), auth_headers(902)
+        alice, bob = auth_headers(user_id), auth_headers(user_id + 1)
         unknown = await client.patch(
             f"{url}/profile", json={"preferredCampuses": ["东校区"]}, headers=alice
         )
@@ -285,7 +294,8 @@ async def test_embedding_wait_does_not_block_profiles_or_resurrect_deleted_memor
     async with app.router.lifespan_context(app), http_client(app) as client:
         store = app.state.services.database.store
         key = str(uuid4())
-        namespace = user_namespace(901, "memories")
+        user_id = fresh_user_id()
+        namespace = user_namespace(user_id, "memories")
         await store.aput(namespace, key, entry("偏好在食堂取件"), index=False)
         staged = MemoryStagingStore(store, namespace)
         staged.seen[key] = (await store.aget(namespace, key)).updated_at
@@ -297,10 +307,12 @@ async def test_embedding_wait_does_not_block_profiles_or_resurrect_deleted_memor
                 response = await client.patch(
                     f"{PREFIX}/memories/profile",
                     json={"preferredCampuses": ["主校区"]},
-                    headers=auth_headers(902),
+                    headers=auth_headers(user_id + 1),
                 )
                 assert response.status_code == 200
-                deleted = await client.delete(f"{PREFIX}/memories/{key}", headers=auth_headers(901))
+                deleted = await client.delete(
+                    f"{PREFIX}/memories/{key}", headers=auth_headers(user_id)
+                )
                 assert deleted.status_code == 200
         finally:
             release.set()

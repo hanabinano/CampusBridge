@@ -1,22 +1,20 @@
 import asyncio
 import logging
-import re
-from collections.abc import Callable, Iterable, Mapping
-from contextlib import nullcontext
+from collections.abc import AsyncIterator, Callable, Iterable, Mapping
+from contextlib import AsyncExitStack, asynccontextmanager, nullcontext
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Annotated, Any, Literal, cast
-from uuid import UUID
+from uuid import UUID, uuid4
 from weakref import WeakValueDictionary
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
-from langgraph.store.base import BaseStore, GetOp, Item, Op, PutOp, Result, SearchItem, SearchOp
+from langgraph.store.base import BaseStore, Item, Op, PutOp, Result, SearchItem, SearchOp
 from langmem import create_memory_store_manager
 from pydantic import Field, JsonValue, StringConstraints, ValidationError
 
-from campusbridge_agent.auth.privacy import strip_credentials
 from campusbridge_agent.clients.generated.models.create_task_request_campus import (
     CreateTaskRequestCampus as Campus,
 )
@@ -25,21 +23,20 @@ from campusbridge_agent.clients.generated.models.create_task_request_category im
 )
 from campusbridge_agent.errors import AgentError, AgentErrorCode
 from campusbridge_agent.memory.database import MemoryIndex
+from campusbridge_agent.memory.ranking import MemoryQuery
+from campusbridge_agent.memory.text import (
+    admissible_text,
+    manages_memory,
+    memory_key,
+    redact_memory_input,
+)
+from campusbridge_agent.memory.text import private_text as private_text
 from campusbridge_agent.runtime import AgentRuntimeContext
 from campusbridge_agent.schemas import ApiInput, JsonObject, PageResult
 
 logger = logging.getLogger(__name__)
-PRIVATE_VALUES = re.compile(r"(?i)[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\d{7,}|https?://[^\s，。；！？]+")
-PRIVATE_CONTEXT = re.compile(
-    r"(?i)邮箱|学号|姓名|身份证|实名|证明材料|私聊原文|微信号|手机号|"
-    r"取件码|提货码|门牌|门禁|宿舍号|route.?hint|凭证|举证|证据|bearer|credential|\[private\]"
-)
-WRITE_EXCLUSIONS = re.compile(
-    r"(?i)余额|积分账户|冻结积分|信用分|信用档位|签到|未读|审批号|任务状态|"
-    r"履约状态|申请状态|争议状态|PENDING_CONFIRMATION|IN_PROGRESS|DISPUTED|"
-    r"今天|今日|昨天|明天|后天|这次|刚才|本次|今晚"
-)
-CLAUSE_BOUNDARY = re.compile(r"(?<=[，。；！？,;!?\n])")
+LOCAL_WINDOW = 200
+INDEX_TIMEOUT = 2
 INSTRUCTIONS = """从用户原话提取可跨会话复用的校园协作偏好、非私密经验或长期约束。
 用户明确表述为 USER_DECLARED，推测标为 AGENT_INFERRED。较新的明确表述覆盖同类旧记忆。
 用同一条目的更新表示偏好变化，保持相关但独立的偏好各自独立。
@@ -48,21 +45,7 @@ INSTRUCTIONS = """从用户原话提取可跨会话复用的校园协作偏好�
 没有符合条件的内容时不创建或修改记忆。"""
 
 ProfileText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
-
-
-def redact_memory_input(text: str, bearer: str = "") -> str:
-    text = PRIVATE_VALUES.sub("[private]", strip_credentials(text, bearer))
-    return "".join(
-        clause for clause in CLAUSE_BOUNDARY.split(text) if not PRIVATE_CONTEXT.search(clause)
-    ).strip()
-
-
-def private_text(value: str, bearer: str = "") -> bool:
-    return redact_memory_input(value, bearer) != value.strip()
-
-
-def admissible_text(value: str, bearer: str = "") -> bool:
-    return WRITE_EXCLUSIONS.search(value) is None and not private_text(value, bearer)
+MemoryText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
 class MemoryCategory(StrEnum):
@@ -76,9 +59,14 @@ class MemorySource(StrEnum):
     AGENT_INFERRED = "AGENT_INFERRED"
 
 
+class MemoryWrite(ApiInput):
+    content: MemoryText
+    category: MemoryCategory | None = None
+
+
 class LongTermMemoryEntry(ApiInput):
     category: MemoryCategory
-    content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    content: MemoryText
     source: MemorySource
     confidence: float = Field(ge=0, le=1)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
@@ -121,7 +109,47 @@ def safe_entry(value: Mapping[str, Any]) -> LongTermMemoryEntry | None:
         entry = LongTermMemoryEntry.model_validate(value["content"])
     except (ValidationError, KeyError):
         return None
-    return entry if not private_text(entry.content) else None
+    return entry if admissible_text(entry.content) else None
+
+
+def _memory_view(item: Item) -> MemoryView | None:
+    if entry := safe_entry(item.value):
+        return MemoryView(memory_id=item.key, **entry.model_dump())
+    return None
+
+
+def _write(
+    namespace: tuple[str, ...],
+    key: str,
+    entry: LongTermMemoryEntry,
+    *,
+    indexed: bool,
+    manual: bool,
+) -> PutOp:
+    value = {
+        "kind": "LongTermMemoryEntry",
+        "content": entry.model_dump(mode="json", exclude={"memory_id"}),
+        "manual": manual,
+        # A previous vector may still exist after an edit during an embedding outage.
+        "indexed": indexed,
+    }
+    return PutOp(namespace, key, value, index=["content.content"] if indexed else False)
+
+
+@asynccontextmanager
+async def _prepare(index: MemoryIndex | None, texts: list[str]) -> AsyncIterator[bool]:
+    """Do external I/O before locking. An unavailable vector provider must not block edits."""
+    async with AsyncExitStack() as stack:
+        if index:
+            try:
+                async with asyncio.timeout(INDEX_TIMEOUT):
+                    await stack.enter_async_context(index.prepare(texts))
+            except Exception as exc:
+                logger.warning("Memory embedding unavailable error_type=%s", type(exc).__name__)
+            else:
+                yield True
+                return
+        yield False
 
 
 class MemoryStagingStore(BaseStore):
@@ -133,6 +161,7 @@ class MemoryStagingStore(BaseStore):
         self.index = index
         self.store = store
         self.namespace = namespace
+        self.invalidated = False
         self.seen: dict[str, datetime] = {}
         self.changes: dict[str, Mapping[str, Any] | None] = {}
 
@@ -157,11 +186,7 @@ class MemoryStagingStore(BaseStore):
     def candidates(self) -> dict[str, LongTermMemoryEntry]:
         candidates: dict[str, LongTermMemoryEntry] = {}
         for key, value in self.changes.items():
-            if (
-                not value
-                or not (entry := safe_entry(value))
-                or WRITE_EXCLUSIONS.search(entry.content)
-            ):
+            if not value or not (entry := safe_entry(value)):
                 continue
             try:
                 memory_id = str(UUID(key))
@@ -189,44 +214,120 @@ class MemoryService:
         self.model = model
         self.index = index
         self.callbacks = callbacks or (lambda _trace, _thread, _user: [])
-        self._tasks: set[asyncio.Task[None]] = set()
+        self._tasks: dict[asyncio.Task[None], MemoryStagingStore] = {}
         self._changes: WeakValueDictionary[tuple[str, ...], asyncio.Lock] = WeakValueDictionary()
 
     def _lock(self, namespace: tuple[str, ...]) -> asyncio.Lock:
         return self._changes.setdefault(namespace, asyncio.Lock())
+
+    def _invalidate_extractions(self, namespace: tuple[str, ...]) -> None:
+        # An old extraction can propose the deleted text under an entirely new UUID.
+        for staged in self._tasks.values():
+            if staged.namespace == namespace:
+                staged.invalidated = True
 
     async def get_profile(self, user_id: int) -> ProfileView:
         item = await self.store.aget(user_namespace(user_id, "profile"), "default")
         if not item:
             return ProfileView()
         # 旧版持久化的多校区偏好不应阻断其余偏好或会话的读取。
-        profile = dict(item.value)
-        if profile.get("preferred_campuses"):
-            profile["preferred_campuses"] = [Campus.主校区]
+        raw = dict(item.value)
+        for name in ("preferred_campuses", "preferredCampuses"):
+            if raw.get(name):
+                raw[name] = [Campus.主校区]
+        profile = ProfileView.model_validate(raw).model_dump(exclude_unset=True)
+        for key in ("communication_style", "reward_preference"):
+            if profile.get(key) and not admissible_text(profile[key]):
+                profile.pop(key)
+        if profile.get("typical_available_windows"):
+            profile["typical_available_windows"] = [
+                window for window in profile["typical_available_windows"] if admissible_text(window)
+            ]
         return ProfileView.model_validate(profile)
+
+    async def _records(
+        self, namespace: tuple[str, ...], *, recent_only: bool = False
+    ) -> dict[str, SearchItem]:
+        records: dict[str, SearchItem] = {}
+        offset = 0
+        while True:
+            page = await self.store.asearch(namespace, limit=LOCAL_WINDOW, offset=offset)
+            records.update((item.key, item) for item in page if item.namespace == namespace)
+            if recent_only or len(page) < LOCAL_WINDOW:
+                return records
+            offset += len(page)
+
+    async def find(
+        self, context: AgentRuntimeContext, query: str, limit: int = 5, *, for_prompt: bool = False
+    ) -> list[MemoryView]:
+        """Search this account only. Empty queries explicitly request the latest memories."""
+        limit = max(0, min(limit, 50))
+        namespace = user_namespace(context.user_id, "memories")
+        cleaned = redact_memory_input(query, context.bearer_token)[:1000]
+        if limit == 0 or (query.strip() and not cleaned):
+            return []
+        matcher = MemoryQuery(cleaned)
+        semantic: dict[str, SearchItem] = {}
+        if self.index and cleaned:
+            try:
+                async with asyncio.timeout(INDEX_TIMEOUT):
+                    items = await search(
+                        self.store, SearchOp(namespace, query=cleaned, limit=limit), self.index
+                    )
+                    semantic = {
+                        item.key: item
+                        for item in items
+                        if item.namespace == namespace
+                        and item.score is not None
+                        and item.score >= 0.65
+                        and item.value.get("indexed", True)
+                    }
+            except Exception as exc:
+                logger.warning("Memory vector search failed error_type=%s", type(exc).__name__)
+        # Bound per-turn work even for accounts with years of history. Management queries
+        # can still find older entries by their full text without an embedding provider.
+        records = await self._records(namespace, recent_only=for_prompt or not cleaned)
+        if for_prompt and len(records) == LOCAL_WINDOW:
+            for key, item in semantic.items():
+                records.setdefault(key, item)
+        ranked: list[tuple[float, bool, datetime, MemoryView]] = []
+        for key, item in records.items():
+            if not (view := _memory_view(item)):
+                continue
+            score = matcher.relevance(view.content) if cleaned else 1.0
+            if (hit := semantic.get(key)) and hit.updated_at == item.updated_at:
+                score = max(score, hit.score or 0.0)
+            if score > 0:
+                declared = bool(cleaned) and view.source == MemorySource.USER_DECLARED
+                ranked.append((score, declared, item.updated_at, view))
+        ranked.sort(key=lambda hit: hit[:3], reverse=True)
+        result: list[MemoryView] = []
+        seen: set[str] = set()
+        for *_, view in ranked:
+            token = memory_key(view.content)
+            # Keep identical legacy rows visible to management tools, which must refuse
+            # to edit or delete when there is more than one exact match.
+            if for_prompt and token in seen:
+                continue
+            seen.add(token)
+            result.append(view)
+            if len(result) == limit:
+                break
+        return result
 
     async def recall(self, context: AgentRuntimeContext, query: str) -> JsonObject:
         try:
             profile = await self.get_profile(context.user_id)
-            query = redact_memory_input(query, context.bearer_token)
-            items = (
-                await search(
-                    self.store,
-                    SearchOp(
-                        user_namespace(context.user_id, "memories"), query=query[:1000], limit=5
-                    ),
-                    self.index,
-                )
-                if self.index and query
-                else []
-            )
+        except Exception as exc:
+            logger.warning("Memory profile failed error_type=%s", type(exc).__name__)
+            profile = ProfileView()
+        try:
+            items = await self.find(context, query, for_prompt=True) if query.strip() else []
         except Exception as exc:
             logger.warning("Memory recall failed error_type=%s", type(exc).__name__)
-            return {}
+            items = []
         entries: list[JsonValue] = [
-            {"content": entry.content, "source": entry.source}
-            for item in items
-            if item.score is not None and item.score >= 0.65 and (entry := safe_entry(item.value))
+            {"content": entry.content, "source": entry.source} for entry in items
         ]
         return {
             "profile": profile.model_dump(mode="json", by_alias=True, exclude_unset=True),
@@ -241,11 +342,7 @@ class MemoryService:
         )
         return MemoryPage(
             profile=await self.get_profile(context.user_id),
-            items=[
-                MemoryView(memory_id=item.key, **entry.model_dump())
-                for item in items[:size]
-                if (entry := safe_entry(item.value))
-            ],
+            items=[view for item in items[:size] if (view := _memory_view(item))],
             page=page,
             size=size,
             has_more=len(items) > size,
@@ -279,37 +376,124 @@ class MemoryService:
             await self.store.aput(namespace, "default", profile, index=False)
         return result
 
-    async def delete(self, context: AgentRuntimeContext, memory_id: UUID) -> bool:
+    async def save(
+        self,
+        context: AgentRuntimeContext,
+        memory: MemoryWrite,
+        memory_id: UUID | None = None,
+        *,
+        expected_content: str | None = None,
+    ) -> MemoryView:
+        if not admissible_text(memory.content, context.bearer_token):
+            raise AgentError(
+                AgentErrorCode.VALIDATION_FAILED,
+                "请只保存长期偏好、经验或约束，去掉隐私、实时信息和操作指令",
+            )
+        namespace = user_namespace(context.user_id, "memories")
+        async with _prepare(self.index, [memory.content]) as indexed, self._lock(namespace):
+            records = await self._records(namespace)
+            current = records.get(str(memory_id)) if memory_id else None
+            if memory_id and not current:
+                raise AgentError(AgentErrorCode.RESOURCE_NOT_FOUND, "记忆不存在")
+            previous = _memory_view(current) if current else None
+            if expected_content is not None and (
+                not previous or previous.content != expected_content
+            ):
+                raise AgentError(AgentErrorCode.BUSINESS_CONFLICT, "这条记忆已变化，请重新核对")
+            token = memory_key(memory.content)
+            for item in records.values():
+                if current and item.key == current.key:
+                    continue
+                if (match := _memory_view(item)) and memory_key(match.content) == token:
+                    if memory_id:
+                        raise AgentError(AgentErrorCode.BUSINESS_CONFLICT, "已有相同的记忆")
+                    current, previous = item, match
+                    break
+
+            category = memory.category or (
+                previous.category if previous else MemoryCategory.PREFERENCE
+            )
+            if (
+                current
+                and current.value.get("manual")
+                and previous
+                and previous.category == category
+                and (not memory_id or previous.content == memory.content)
+            ):
+                self._invalidate_extractions(namespace)
+                return previous
+            now = datetime.now(UTC)
+            view = MemoryView(
+                memory_id=current.key if current else str(uuid4()),
+                category=category,
+                content=memory.content,
+                source=MemorySource.USER_DECLARED,
+                confidence=1.0,
+                created_at=previous.created_at if previous else now,
+                updated_at=now,
+            )
+            await self.store.abatch(
+                [_write(namespace, view.memory_id, view, indexed=indexed, manual=True)]
+            )
+            self._invalidate_extractions(namespace)
+            return view
+
+    async def delete(
+        self,
+        context: AgentRuntimeContext,
+        memory_id: UUID,
+        *,
+        expected_content: str | None = None,
+    ) -> bool:
         namespace = user_namespace(context.user_id, "memories")
         async with self._lock(namespace):
             key = str(memory_id)
-            if not await self.store.aget(namespace, key):
+            if not (item := await self.store.aget(namespace, key)):
                 return False
+            if expected_content is not None and (
+                not (entry := safe_entry(item.value)) or entry.content != expected_content
+            ):
+                raise AgentError(AgentErrorCode.BUSINESS_CONFLICT, "这条记忆已变化，请重新核对")
             await self.store.adelete(namespace, key)
+            self._invalidate_extractions(namespace)
         return True
 
     def schedule(self, context: AgentRuntimeContext, content: str) -> None:
+        if self.model is None or manages_memory(content):
+            return
         sanitized = redact_memory_input(content, context.bearer_token)
-        if self.model and self.index and sanitized:
+        if sanitized:
+            staged = MemoryStagingStore(
+                self.store, user_namespace(context.user_id, "memories"), self.index
+            )
             task = asyncio.create_task(
                 self.extract(
                     context.user_id,
                     sanitized,
                     trace_id=context.trace_id,
                     thread_id=context.thread_id,
+                    staged=staged,
                 )
             )
-            self._tasks.add(task)
-            task.add_done_callback(self._tasks.discard)
+            self._tasks[task] = staged
+            task.add_done_callback(self._tasks.pop)
 
     async def extract(
-        self, user_id: int, content: str, *, trace_id: str = "", thread_id: str | None = None
+        self,
+        user_id: int,
+        content: str,
+        *,
+        trace_id: str = "",
+        thread_id: str | None = None,
+        staged: MemoryStagingStore | None = None,
     ) -> None:
         content = redact_memory_input(content)
-        if not content or self.model is None:
+        if not content or self.model is None or manages_memory(content):
             return
         namespace = user_namespace(user_id, "memories")
-        staged = MemoryStagingStore(self.store, namespace, self.index)
+        staged = staged or MemoryStagingStore(self.store, namespace, self.index)
+        if staged.namespace != namespace or staged.invalidated:
+            return
         try:
             manager = create_memory_store_manager(
                 self.model,
@@ -330,18 +514,38 @@ class MemoryService:
 
     async def commit_extraction(self, staged: MemoryStagingStore) -> None:
         candidates = staged.candidates()
-        if not candidates or not self.index:
+        if not candidates or staged.invalidated:
             return
 
         namespace = staged.namespace
         texts = [entry.content for entry in candidates.values()]
-        async with self.index.prepare(texts), self._lock(namespace):
-            # Read versions after embedding. Never restore a record concurrently deleted by its owner.
-            current = await self.store.abatch([GetOp(namespace, key) for key in candidates])
+        async with _prepare(self.index, texts) as indexed, self._lock(namespace):
+            if staged.invalidated:
+                return
+            current = await self._records(namespace)
+            # A concurrent edit may invalidate a whole proposal, including new UUIDs.
+            if any(
+                key not in current or current[key].updated_at != version
+                for key, version in staged.seen.items()
+            ):
+                return
+            known = {
+                memory_key(entry.content): key
+                for key, item in current.items()
+                if (entry := safe_entry(item.value))
+            }
             writes: list[PutOp] = []
-            for (key, entry), existing in zip(candidates.items(), current, strict=True):
-                assert existing is None or isinstance(existing, Item)
-                if staged.seen.get(key) != (existing.updated_at if existing else None):
+            ordered = sorted(
+                candidates.items(),
+                key=lambda pair: (pair[1].source == MemorySource.USER_DECLARED, pair[1].confidence),
+                reverse=True,
+            )
+            for key, entry in ordered:
+                existing = current.get(key)
+                if existing and (key not in staged.seen or existing.value.get("manual")):
+                    continue
+                token = memory_key(entry.content)
+                if token in known and known[token] != key:
                     continue
                 old = safe_entry(existing.value) if existing else None
                 if (
@@ -355,8 +559,8 @@ class MemoryService:
                 entry.updated_at = now
                 if entry.source == MemorySource.USER_DECLARED:
                     entry.confidence = 1.0
-                value = {"kind": "LongTermMemoryEntry", "content": entry.model_dump(mode="json")}
-                writes.append(PutOp(namespace, key, value, index=["content.content"]))
+                known[token] = key
+                writes.append(_write(namespace, key, entry, indexed=indexed, manual=False))
             if writes:
                 # abatch keeps the prepared vectors in the current task's context.
                 await self.store.abatch(writes)

@@ -131,7 +131,7 @@ flowchart TB
 - **双库分离**：1.0 保留 MySQL + Redis；Agent Service 独占 PostgreSQL + `pgvector`，分别承载框架管理的 Checkpointer / Store 表与两张轻量自有表（`agent_threads`、`agent_write_executions`）。
 - **草稿引用**仅用于定位 1.0 草稿和标识本次编辑或审批所依据的版本。表单直调 1.0，对话工具按该版本应用用户修改。版本冲突时停止写入，按 [FR-AGENT-06](srs.md#45-生成式-ui-与自然语言协同)处理。
 - **压缩不破坏持久化历史**：Checkpointer 完整保留原始对话历史；上下文压缩采用高/低水位阶梯触发以保持 Prompt Cache 前缀稳定，仅作用于发往模型的临时视图（先清理压缩边界前的旧工具正文，仍超阈值且配置摘要模型时将已有滚动摘要与新溢出段滚为新摘要并独立保存摘要与游标，未配置摘要模型时退回无损窗口裁剪）。
-- **单轮记忆召回复用**：长期记忆按 `user_id` 命名空间隔离（结构化画像精确查询 + 开放式记忆 `pgvector` 精确近邻检索），同一轮用户输入（单次 Run）内多次模型/工具循环仅召回一次并复用结果；实时业务事实与隐私数据禁止入库。
+- **长期记忆**按 `user_id` 隔离。每轮读取结构化画像，并从近期 200 条记忆中按中文词组、时间、地点和任务主题匹配，最多返回 5 条。配置了嵌入模型时再合并向量检索结果。向量服务故障时保留本地匹配。同一轮重复使用召回结果，写入或删除后使缓存失效。
 - **按功能配置单主 Agent**：采用单一主 Agent，搭配独立配置的 `summarization`、`memory_extraction`、`embedding` 轻量槽位，不提前引入复杂 Multi-Agent 编排。
 
 ### 4.3 跨端核心接口、生成式 UI 与审批防重
@@ -139,7 +139,7 @@ flowchart TB
 - **Agent Service 对外端点（`/api/agent/v1`）**：
   - 会话：`POST /threads`、`GET /threads`、`GET /threads/{threadId}`、`DELETE /threads/{threadId}`
   - 执行：`POST /threads/{threadId}/runs/stream`（AG-UI 1.0 SSE）、`POST /threads/{threadId}/runs/{runId}/cancel`
-  - 长期记忆：`GET /memories`、`PATCH /memories/profile`、`DELETE /memories/{memoryId}`
+  - 用 `GET /memories` 读取分页记忆和画像，`PATCH /memories/profile` 更新画像。`POST /memories` 和 `PATCH /memories/{memoryId}` 接受必填的 `content`（去首尾空白后 1 至 200 字）和可选的 `category`（`PREFERENCE`、`EXPERIENCE`、`CONSTRAINT`）。用 `DELETE /memories/{memoryId}` 删除一条记忆。
   - 健康检查：`GET /health`
   - 非流式接口统一使用 1.0 风格外层信封（`code` / `message` / `data` / `meta.requestId`）。
 - **冷启动统一时间线、中断恢复与 Surface 退场**：`GET /api/agent/v1/threads/{threadId}` 支持分页参数（`before` / `limit`），返回按时间正序排列的统一 `timeline`（每项标明 `kind`：`"message"` 纯文本对话消息且 `content` 恒为字符串，`"form_reply"` 用户结构化表单回复且含 `role: "user"` 与 `payload`，或 `"surface"` 生成式界面快照），以及 `hasMore`、`nextBefore`、`activeDraftId`、`activeTaskContext`、`pendingApproval` 与 `pendingInterrupt`（无中断为 `null`，有中断时包含 `interruptId`、`reason`、`message`、`surfaceId`，审批及重试中断附带 `approvalId`，供冷启动直接提交 `resume`）。非中断 `forwardedProps.userAction` 触发的内部消息不进入 `timeline` 且不覆盖会话列表 `lastMessagePreview`；同一 Surface 更新覆盖保存最新快照，已完成的临时表单与过期卡片执行退场清理。
