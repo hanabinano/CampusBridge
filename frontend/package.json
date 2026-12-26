@@ -9,6 +9,7 @@
     "build": "vite build",
     "test": "tsx --test verification/*.test.ts",
     "preview": "vite preview",
+    "render:campus": "tsx verification/renderCampus.ts",
     "gen:api": "openapi-typescript ../docs/openapi.yaml -o src/api/generated/schema.d.ts",
     "typecheck": "vue-tsc --noEmit",
     "check:api": "npm run gen:api -- --check",

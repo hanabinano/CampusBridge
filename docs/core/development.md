@@ -86,6 +86,8 @@ cp deploy/demo-files/* core-service/runtime/uploads/demo/
 
 前端 CI 按表中顺序执行检查。单独运行任务页面用例时，先执行 `npm run build`，再执行 `npx tsx --test verification/browser/tasks.test.ts`。修改应用源码后需重新构建。
 
+修改主校区模型、地面、光照或预览视角后，在 `frontend/` 执行 `npm run render:campus`，用同一套模型重新生成[首页预览和兼容全图](../../frontend/src/assets/campus)。导出使用本地 Vite 和 Playwright Chromium，需要 WebGL 2，不连接后端或地图服务。检查图书馆在首页预览中的位置，以及全图的地名、校门和楼体是否对齐。运行 `npx tsx --test verification/campus.test.ts` 验证几何与搜索，再执行 `npm run build && npx tsx --test verification/browser/campus.test.ts` 验证生产包内的地图交互。
+
 ### 核心服务
 
 测试按业务模块放在 [core-service/src/test/java/com/campusbridge](../../core-service/src/test/java/com/campusbridge/) 下。跨模块的访问控制、附件数量和 OpenAPI 契约测试放在 `integration/`，共用测试环境和数据准备放在 `support/`。Spring 集成测试中，定时任务由用例显式调用，避免后台任务修改其他用例的数据。

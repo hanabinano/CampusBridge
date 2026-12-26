@@ -1,143 +1,125 @@
 import {
-  BoxGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DodecahedronGeometry, ExtrudeGeometry,
-  Group, InstancedMesh, Mesh, MeshLambertMaterial, Object3D, PlaneGeometry, Shape, SRGBColorSpace,
-  type BufferGeometry
+  BoxGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, IcosahedronGeometry, ExtrudeGeometry,
+  Group, Mesh, MeshLambertMaterial, PlaneGeometry, Shape, SRGBColorSpace
 } from 'three'
 import { buildings, type Block } from './buildings'
+import { distantCanopy } from './canopy'
 import { drawGround, groundSize } from './grounds'
-import { boundary } from './landmarks'
+import { boundary, placeById } from './landmarks'
+import { supportWings } from './footprints'
+import { southGateDetails, eastGateDetails } from './gateDetails'
+import { sportsHallRoof } from './gym'
+import { facadeBatch } from './facades'
+import { plantTrees, streetFurniture } from './landscape'
+import { sportsEquipment } from './sports'
+import { batch } from './instances'
+import type { View } from './view'
 
-interface Instance {
-  x: number
-  z: number
-  width: number
-  depth: number
-  height: number
-  color: string
-  base: number
-  angle: number
-}
-
-function batch() {
-  const instances: Instance[] = []
-  const put: Block = (x, z, width, depth, height, color, base = 0, angle = 0) => {
-    instances.push({ x, z, width, depth, height, color, base, angle })
-  }
-  function mesh(geometry: BufferGeometry) {
-    const group = new InstancedMesh(geometry, new MeshLambertMaterial(), instances.length)
-    const object = new Object3D()
-    const shade = new Color()
-    instances.forEach(({ x, z, width, depth, height, color, base, angle }, index) => {
-      object.position.set(x, base + height / 2, z)
-      object.rotation.y = angle
-      object.scale.set(width, height, depth)
-      object.updateMatrix()
-      group.setMatrixAt(index, object.matrix)
-      group.setColorAt(index, shade.set(color))
-    })
-    group.castShadow = group.receiveShadow = true
-    return group
-  }
-  return { put, mesh, instances }
-}
-
-function plantTrees(model: Group, ground: HTMLCanvasElement, blocks: Instance[]) {
-  // 固定种子确保每次打开，预览图和可交互场景里的树木位置都一致。
-  let seed = 1978
-  const random = () => {
-    seed = Math.imul(seed, 1664525) + 1013904223 >>> 0
-    return seed / 4294967296
-  }
-  const foliage = batch()
-  const pines = batch()
-  const trunks = batch()
-  const greens = ['#78ab65', '#93bc70', '#58936d', '#82af67', '#a9c569', '#648f61', '#95ba54']
-  const bloom = ['#eda5b0', '#ffc4cc', '#f6b4c3', '#fed7d0']
-
-  // 从地面纹理提取可种植的草地，排除楼体、人行道和球场。
-  const mask = document.createElement('canvas')
-  mask.width = mask.height = 700
-  const ctx = mask.getContext('2d')!
-  ctx.drawImage(ground, 0, 0, mask.width, mask.height)
-  ctx.translate(mask.width / 2, mask.height / 2)
-  ctx.scale(mask.width / groundSize, mask.height / groundSize)
-  const clear = (x: number, z: number, width: number, depth: number) =>
-    ctx.clearRect(x - width / 2, z - depth / 2, width, depth)
-  for (const block of blocks) {
-    if (block.base < 2 && block.width > 6 && block.depth > 6) {
-      clear(block.x, block.z, block.width + 10, block.depth + 10)
+function lowRiseBuildings(box: Block) {
+  for (const [index, [x, z, width, depth, floors, angle]] of supportWings.entries()) {
+    if (floors > 1) continue // 东侧配楼有单独的屋面和立面
+    const roof = z > 0 || index === 1 || (x > 650 && z > -500) ? '#5883ac' : index < 6 ? '#d1d4ce' : '#9eb8c9'
+    const height = 3.7 + index % 3 * .35
+    box(x, z, width, depth, height, '#dfd6c4', 0, angle)
+    box(x, z, width + .6, depth + .6, .5, roof, height, angle)
+    if (angle || width <= 16) continue
+    const columns = Math.floor(width / 4)
+    for (let i = 0; i < columns; i++) {
+      box(x + width * ((i + .5) / columns - .5), z + depth / 2, 2.1, .14, 1.6, '#6e808b', 1.2)
     }
   }
-  clear(0, 241, 205, 161)
-  clear(-657, 192, 160, 250)
-  clear(635, -333, 160, 250)
-  const pixels = ctx.getImageData(0, 0, mask.width, mask.height).data
-  const size = mask.width / groundSize
-  for (let z = -742; z < 751; z += 15) {
-    for (let x = -758; x < 764; x += 15) {
-      const px = x + random() * 10
-      const pz = z + random() * 10
-      const index = 4 * (Math.floor(mask.height / 2 + pz * size) * mask.width + Math.floor(mask.width / 2 + px * size))
-      const [red, green, blue, alpha] = pixels.subarray(index, index + 4)
-      if (alpha < 244 || green - red < 10 || green - blue < 17 || green < 189) continue
-      const lakeside = (px / 170) ** 2 + ((pz + 170) / 194) ** 2 < 1.5
-      const garden = (pz > 536 && px > 260 && px < 526) || (pz > 325 && px < -239)
-      const boulevard = Math.abs(px) < 110 && pz > 323
-      if (random() > (garden || lakeside ? .84 : .56) || boulevard) continue
-      const flowers = random() < (garden ? .68 : lakeside ? .28 : .07)
-      const palette = flowers ? bloom : greens
-      const height = 10 + random() * 10
-      const width = height * (.65 + random() * .38)
-      const color = palette[Math.floor(random() * palette.length)]
-      if (random() > .73 && !flowers) {
-        pines.put(px, pz, width * .75, width * .75, height * 1.27, color, 2)
-      } else {
-        foliage.put(px, pz, width, width, height * .79, color, height * .24, random() * 3)
+}
+
+/** 基础贴图覆盖全校。仅在相机停稳且看得足够近时，重画视野中心的一块地面。
+ * 两次取景共用一张画布和纹理，转动相机不触发重画，避免整校常驻超大纹理。 */
+function groundDetail(resolution: number) {
+  const size = resolution <= 2048 ? 1024 : 1536
+  const canvas = document.createElement('canvas')
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.anisotropy = 4
+  const mesh = new Mesh(new PlaneGeometry(1, 1), new MeshLambertMaterial({
+    map: texture, alphaTest: .5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+  }))
+  mesh.rotation.x = -Math.PI / 2
+  mesh.receiveShadow = true
+  mesh.visible = false
+  let extent = 0
+  function update(view: View, moving: boolean) {
+    const span = Math.max(68, Math.max(view.width, view.height) * 1.28 / view.scale)
+    if (size / span <= 1.35 * resolution / groundSize) {
+      mesh.visible = false
+      return
+    }
+    const [x, z] = view.center
+    const offset = Math.max(Math.abs(mesh.position.x - x), Math.abs(mesh.position.z - z))
+    if (offset > extent * .14 || span > extent * 1.2 || span < extent * .75) {
+      if (moving) {
+        mesh.visible = false
+        return
       }
-      trunks.put(px, pz, 1.8, 1.8, height * .47, '#8f745c')
+      drawGround(size, false, { canvas, center: view.center, span })
+      texture.needsUpdate = true
+      mesh.position.set(x, 0, z)
+      mesh.scale.set(span, span, 1)
+      extent = span
     }
+    mesh.visible = true
   }
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 11; i++) {
-      for (const x of [43, 87]) {
-        const z = 342 + i * 15
-        pines.put(x * side, z, 11, 11, 20, i % 2 ? '#589369' : '#6a9f6c', 2)
-        trunks.put(x * side, z, 2, 2, 5, '#856344')
-      }
-    }
-    for (let i = 0; i < 7; i++) {
-      foliage.put(side * 67, 349 + i * 23, 17, 17, 13, bloom[i % 4], 3)
-    }
-  }
-  model.add(foliage.mesh(new DodecahedronGeometry(.54)), pines.mesh(new ConeGeometry(.5, 1, 7)),
-    trunks.mesh(new CylinderGeometry(.4, .5, 1, 5)))
+  return { mesh, update }
 }
 
-export function createModel() {
+export function createModel(resolution: number) {
   const model = new Group()
   const outline = new Shape()
   boundary.forEach(([x, z], i) => i ? outline.lineTo(x, -z) : outline.moveTo(x, -z))
   outline.closePath()
   const base = new Mesh(new ExtrudeGeometry(outline, {
-    depth: 16, bevelSize: 7, bevelThickness: 4, bevelSegments: 4
+    depth: 12, bevelSize: 5, bevelThickness: 3, bevelSegments: 3
   }), new MeshLambertMaterial({ color: '#f4efdf' }))
   base.rotation.x = -Math.PI / 2
-  base.position.y = -20.5
+  base.position.y = -15.5
   base.castShadow = true
   model.add(base)
 
-  const ground = drawGround()
+  const ground = drawGround(resolution)
   const texture = new CanvasTexture(ground)
   texture.colorSpace = SRGBColorSpace
   texture.anisotropy = 4
   const lawn = new Mesh(new PlaneGeometry(groundSize, groundSize), new MeshLambertMaterial({ map: texture, alphaTest: .5 }))
   lawn.rotation.x = -Math.PI / 2
   lawn.receiveShadow = true
-  model.add(lawn)
+  const detail = groundDetail(resolution)
+  model.add(lawn, detail.mesh)
 
   const blocks = batch()
-  buildings(blocks.put)
-  model.add(blocks.mesh(new BoxGeometry()))
-  plantTrees(model, ground, blocks.instances)
-  return model
+  const facades = facadeBatch()
+  buildings(blocks.put, facades.add)
+  lowRiseBuildings(blocks.put)
+  streetFurniture(blocks.put)
+  sportsEquipment(blocks.put, facades.add)
+  model.add(facades.build(), sportsHallRoof(),
+    southGateDetails(...placeById.get('south')!.point), eastGateDetails(...placeById.get('east')!.point))
+
+  const foliage = batch()
+  const pines = batch()
+  const trunks = batch()
+  const canopy = distantCanopy()
+  plantTrees(canopy.collect(foliage.put), canopy.collect(pines.put), trunks.put)
+  const simplified = canopy.build()
+  const structures = blocks.build(new BoxGeometry())
+  const trees = [foliage.build(new IcosahedronGeometry(.57)),
+    pines.build(new ConeGeometry(.5, 1, 7)), trunks.build(new CylinderGeometry(.31, .5, 1, 5, 1, true))]
+  model.add(structures.mesh, simplified.points, ...trees.map(layer => layer.mesh))
+  return Object.assign(model, {
+    updateGround: detail.update,
+    cull(view: View, moving: boolean, slow: boolean) {
+      const distant = simplified.update(view, slow)
+      structures.cull(view, moving, distant ? 1 : .54)
+      for (const layer of trees) {
+        layer.mesh.visible = !distant
+        if (!distant) layer.cull(view, moving)
+      }
+    }
+  })
 }

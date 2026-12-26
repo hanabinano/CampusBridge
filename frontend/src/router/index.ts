@@ -56,7 +56,7 @@ export function createCampusRouter(session: ReturnType<typeof useSessionStore>) 
     ],
     scrollBehavior: (to, from, saved) => {
       const inFeed = to.name === 'home' && from.name === 'home' && !to.query.q && !from.query.q
-      if (inFeed && to.query.map !== from.query.map) return false
+      if (inFeed && (to.query.map !== from.query.map || to.query.map === 'campus')) return false
       if (saved) return saved
       if (inFeed && Object.keys(to.query).length + Object.keys(from.query).length > 0) {
         return { el: '#campus-feed', top: 24 }
