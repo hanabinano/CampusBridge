@@ -36,6 +36,7 @@ async def produce_events(
         input.messages[-1].content if input.messages and not run.internal_user_action else None
     )
     message = content if isinstance(content, str) else None
+    context.run.user_message = message
 
     try:
         with tracing_context(enabled=False):
@@ -43,6 +44,7 @@ async def produce_events(
                 await outgoing.send(encoder.encode(event))
                 if (
                     message is not None
+                    and not context.run.memory_changed
                     and isinstance(event, RunFinishedEvent)
                     and event.outcome
                     and event.outcome.type == "success"

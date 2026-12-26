@@ -11,6 +11,9 @@ from campusbridge_agent.schemas import JsonObject, ThreadReferences, ViewedRecor
 @dataclass(slots=True)
 class RunState:
     memory: JsonObject | None = None
+    # Only populated from the latest plain user input, never from history or tool output.
+    user_message: str | None = field(default=None, repr=False)
+    memory_changed: bool = False
     draft_write_uncertain: bool = False
     authentication_required: bool = False
 

@@ -12,6 +12,7 @@ from campusbridge_agent.tools.fulfillment import fulfillment_tools
 from campusbridge_agent.tools.matching import matching_tools
 from campusbridge_agent.tools.negotiations import negotiation_tools
 from campusbridge_agent.tools.overview import overview_tools
+from campusbridge_agent.tools.search import continuation_tools
 from campusbridge_agent.tools.tasks import task_tools
 
 
@@ -43,6 +44,7 @@ class ToolRegistry:
             *fulfillment_tools(business),
             *negotiation_tools(business),
             *community_tools(business),
+            *continuation_tools(business),
         ]
         return cls(
             tools={entry.tool.name: strict_inputs(entry.tool) for entry in entries},

@@ -38,6 +38,7 @@ from campusbridge_agent.runtime import AgentRuntimeContext
 from campusbridge_agent.schemas import ApprovalParams, JsonObject, PendingApproval
 from campusbridge_agent.tools.common import ToolData, check_selected_task, model_output
 from campusbridge_agent.tools.registry import ToolRegistry
+from campusbridge_agent.tools.search_context import SEARCH_READS, starts_search
 
 logger = logging.getLogger(__name__)
 WRITE_RESULT = TypeAdapter(ToolData)
@@ -196,15 +197,29 @@ class GuardBusinessTools(AgentMiddleware[CampusBridgeAgentState, AgentRuntimeCon
                 return await self._approved_call(request, handler, context, approval)
             try:
                 self.registry.check_access(call["name"], context)
-                return await handler(request)
+                result = await handler(request)
+                if (
+                    call["name"] in SEARCH_READS
+                    and isinstance(result, ToolMessage)
+                    and result.status == "error"
+                ):
+                    # ToolNode can return schema failures with the raw arguments in its text.
+                    result = error_message(
+                        call_id, AgentErrorCode.VALIDATION_FAILED, "工具参数不符合约束"
+                    )
             except BusinessApiError as exc:
                 if exc.http_status == 401:
                     raise
-                return error_message(call_id, exc.code, exc.message, exc.errors)
+                result = error_message(call_id, exc.code, exc.message, exc.errors)
             except ValueError:
-                return error_message(
+                result = error_message(
                     call_id, AgentErrorCode.VALIDATION_FAILED, "工具参数不符合约束"
                 )
+            if isinstance(result, ToolMessage) and result.status == "error" and starts_search(call):
+                # Failed replacement searches invalidate old ordinals. A failed continuation
+                # leaves the displayed page intact so the same read can be retried.
+                return Command(update={"messages": [result], "active_search": None})
+            return result
         finally:
             logger.info(
                 "Tool completed trace_id=%s name=%s duration_ms=%.1f",

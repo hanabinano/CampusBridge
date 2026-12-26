@@ -43,6 +43,7 @@ class HealthView(ApiModel):
     postgres: bool
     pgvector: bool
     business_service: bool | None
+    main_agent_configured: bool
 
 
 @router.get("/health", tags=["health"])
@@ -62,7 +63,12 @@ async def health(request: Request, services: Services) -> ApiResponse[HealthView
         business_service = await services.business.healthy()
     return reply(
         request,
-        HealthView(postgres=True, pgvector=True, business_service=business_service),
+        HealthView(
+            postgres=True,
+            pgvector=True,
+            business_service=business_service,
+            main_agent_configured=services.models.main_agent is not None,
+        ),
     )
 
 

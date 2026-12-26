@@ -2,7 +2,12 @@ from langchain.tools import tool
 from langgraph.types import Command
 from pydantic import StrictBool
 
-from campusbridge_agent.clients.business_api import BusinessApi, BusinessApiError, required
+from campusbridge_agent.clients.business_api import (
+    BusinessApi,
+    BusinessApiError,
+    invalid_response,
+    required,
+)
 from campusbridge_agent.clients.drafts import (
     DraftFields,
     draft_lock,
@@ -53,6 +58,7 @@ from campusbridge_agent.tools.common import (
     tool_result,
 )
 from campusbridge_agent.tools.drafts import parallel_drafts, require_publish_fields, select_draft
+from campusbridge_agent.tools.search_context import SearchFilters, detail_selection, search_result
 from campusbridge_agent.tools.state import (
     ActiveTaskContext,
     BusinessRuntime,
@@ -146,11 +152,79 @@ def task_reference(task: TaskDetailView) -> ActiveTaskContext:
 def task_result(runtime: BusinessRuntime, result: ToolData, ref: ActiveTaskContext) -> Command[str]:
     name = "FulfillmentTracker" if "submissions" in result else "TaskCard"
     card = (name, {**result, "taskId": ref["task_id"], "proofId": ref.get("proof_id")})
-    if runtime.context.selection.task_id not in (None, ref["task_id"]) or parallel_calls(
-        runtime, {"get_task_detail", "get_fulfillment_detail"}
-    ):
+    if runtime.context.selection.task_id not in (None, ref["task_id"]):
         return tool_result(runtime, result, card=card)
-    return tool_result(runtime, result, card=card, active_task_context=ref)
+    updates = detail_selection(runtime, "task", ref["task_id"])
+    if not parallel_calls(
+        runtime, {"get_task_detail", "get_fulfillment_detail", "continue_search"}
+    ):
+        updates["active_task_context"] = ref
+    return tool_result(runtime, result, card=card, **updates)
+
+
+class OpenTaskFilters(SearchFilters):
+    category: ListTasksCategory | None = None
+    campus: ListTasksCampus | None = None
+    reward_type: ListTasksRewardType | None = None
+    sort_by: ListTasksSortBy = ListTasksSortBy.CREATED_AT_DESC
+
+
+class MyTaskFilters(SearchFilters):
+    role: ListMyTasksRole | None = None
+    status: ListMyTasksStatus | None = None
+    category: ListMyTasksCategory | None = None
+    sort_by: ListMyTasksSortBy | None = None
+
+
+async def read_task_page(
+    business: BusinessApi,
+    runtime: BusinessRuntime,
+    filters: OpenTaskFilters | MyTaskFilters,
+    page: int,
+    size: int,
+) -> Command[str]:
+    if isinstance(filters, OpenTaskFilters):
+        response = await business.call(
+            runtime.context,
+            list_tasks.asyncio_detailed(
+                client=business.client,
+                keyword=filters.keyword or UNSET,
+                category=filters.category or UNSET,
+                campus=filters.campus or UNSET,
+                reward_type=filters.reward_type or UNSET,
+                sort_by=filters.sort_by,
+                page=page,
+                size=size,
+            ),
+        )
+        data = paged(response, task_card, size=size)
+        tool_name = "search_open_tasks"
+    else:
+        response = await business.call(
+            runtime.context,
+            my_tasks.asyncio_detailed(
+                client=business.client,
+                role=filters.role or UNSET,
+                status=filters.status or UNSET,
+                category=filters.category or UNSET,
+                sort_by=filters.sort_by or UNSET,
+                keyword=filters.keyword or UNSET,
+                page=page,
+                size=size,
+            ),
+        )
+        data = paged(response, task_summary, size=size)
+        tool_name = "list_my_tasks"
+    return search_result(runtime, data, tool=tool_name, filters=filters, page=page, size=size)
+
+
+async def read_task_detail(
+    business: BusinessApi, runtime: BusinessRuntime, task_id: int
+) -> Command[str]:
+    task = await load_task(business, runtime.context, task_id)
+    if type(task.id) is not int or task.id != task_id:
+        raise invalid_response()
+    return task_result(runtime, task_projection(task), task_reference(task))
 
 
 def terms_notice(context: AgentRuntimeContext, task: TaskDetailView) -> str:
@@ -172,28 +246,20 @@ def task_tools(business: BusinessApi) -> list[BusinessTool]:
         page: Page = 1,
         size: Size = 5,
     ) -> Command[str]:
-        """搜索公开任务并自动展示任务列表卡。size 控制卡片条数，无需再调用 show_ui。"""
-        response = await business.call(
-            runtime.context,
-            list_tasks.asyncio_detailed(
-                client=business.client,
-                keyword=keyword or UNSET,
-                category=category or UNSET,
-                campus=campus or UNSET,
-                reward_type=reward_type or UNSET,
-                sort_by=sort_by,
-                page=page,
-                size=size,
-            ),
+        """搜索公开任务并按 size 展示列表卡。翻页或按列表序号查详情用 continue_search。"""
+        filters = OpenTaskFilters(
+            keyword=keyword,
+            category=category,
+            campus=campus,
+            reward_type=reward_type,
+            sort_by=sort_by,
         )
-        result = paged(response, task_card, size=size)
-        return tool_result(runtime, result, card=("TaskList", result))
+        return await read_task_page(business, runtime, filters, page, size)
 
     @tool
     async def get_task_detail(task_id: PositiveId, runtime: BusinessRuntime) -> Command[str]:
         """查看任务需求、发布者和接单者、招募与履约状态。"""
-        task = await load_task(business, runtime.context, task_id)
-        return task_result(runtime, task_projection(task), task_reference(task))
+        return await read_task_detail(business, runtime, task_id)
 
     @tool
     async def list_my_tasks(
@@ -206,21 +272,11 @@ def task_tools(business: BusinessApi) -> list[BusinessTool]:
         page: Page = 1,
         size: Size = 5,
     ) -> Command[str]:
-        """按发布者或接单者角色、状态、品类和关键词查询本人任务。"""
-        result = await business.call(
-            runtime.context,
-            my_tasks.asyncio_detailed(
-                client=business.client,
-                role=role or UNSET,
-                status=status or UNSET,
-                category=category or UNSET,
-                sort_by=sort_by or UNSET,
-                keyword=keyword or UNSET,
-                page=page,
-                size=size,
-            ),
+        """按角色、状态、品类和关键词查询本人任务。翻页或查第几项用 continue_search。"""
+        filters = MyTaskFilters(
+            role=role, status=status, category=category, sort_by=sort_by, keyword=keyword
         )
-        return tool_result(runtime, paged(result, task_summary, size=size))
+        return await read_task_page(business, runtime, filters, page, size)
 
     async def owned_task(context: AgentRuntimeContext, task_id: int) -> TaskDetailView:
         task = await load_task(business, context, task_id)

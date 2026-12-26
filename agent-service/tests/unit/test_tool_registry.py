@@ -6,6 +6,7 @@ from campusbridge_agent.tools.registry import ToolRegistry
 from campusbridge_agent.ui.catalog import CATALOG
 
 READ_TOOLS = {
+    "continue_search",
     "list_pending_tasks",
     "list_my_applications",
     "get_task_reviews",

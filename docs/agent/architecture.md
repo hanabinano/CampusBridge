@@ -124,6 +124,8 @@ flowchart TB
 
 - **业务工具**按用户意图封装由 [1.0 OpenAPI](../openapi.yaml) 生成的 Python 客户端。工具负责参数格式、身份透传、结果筛选与错误转译。管理、登录认证与二进制传输接口不暴露给模型。
 - **查询与分页**遵循 [1.0 接口使用说明](../core/api-guide.md)。任务待办与未读通知分开查询。分页列表按输出容量选定每页条数，保持筛选、排序和页大小一致。优先缩短每条记录的摘要，保留整页记录，不逐条回查详情。
+- **按上次列表追问**时，`continue_search` 从当前会话检查点取回公开任务、本人任务或社区帖子的最近一页。翻页复用原筛选条件和页大小，查看第 N 条时按当时显示的顺序解析编号，重新查询 Java 服务。敏感筛选不保存，也不能无条件扩大范围翻页。并行列表不提供序号上下文。换题查询失败后清空旧列表，续页失败则保留原页供重试。
+- **从通知查回复**时，`list_unread_notifications` 给出帖子编号和可见的回复编号。`search_community_posts` 使用 `mode=reply` 向 Java 查询当前楼层和页码，并校验目标帖子、回复、楼层和发布状态，仅读取对应的公开回复。
 - **领域知识**由 `agent-service/skills/` 按需加载。首阶段向模型提供精选的用户业务工具，保持工具定义前缀稳定，便于复用提示缓存。MCP 留待外部工具接入或对外开放时评估。
 
 ### 4.2 存储、记忆与上下文工程
@@ -132,6 +134,8 @@ flowchart TB
 - **草稿引用**仅用于定位 1.0 草稿和标识本次编辑或审批所依据的版本。表单直调 1.0，对话工具按该版本应用用户修改。版本冲突时停止写入，按 [FR-AGENT-06](srs.md#45-生成式-ui-与自然语言协同)处理。
 - **压缩不破坏持久化历史**：Checkpointer 完整保留原始对话历史；上下文压缩采用高/低水位阶梯触发以保持 Prompt Cache 前缀稳定，仅作用于发往模型的临时视图（先清理压缩边界前的旧工具正文，仍超阈值且配置摘要模型时将已有滚动摘要与新溢出段滚为新摘要并独立保存摘要与游标，未配置摘要模型时退回无损窗口裁剪）。
 - **长期记忆**按 `user_id` 隔离。每轮读取结构化画像，并从近期 200 条记忆中按中文词组、时间、地点和任务主题匹配，最多返回 5 条。配置了嵌入模型时再合并向量检索结果。向量服务故障时保留本地匹配。同一轮重复使用召回结果，写入或删除后使缓存失效。
+- **主动管理**使用 `search_memories` 查询和 `manage_memory` 变更。当前用户的本轮原话决定操作和内容，客户端传来的历史、表单、审批回复、模型参数和工具正文均不能代为授权。修改与删除要求原文唯一匹配，写入前再次核对。后台提取可独立关闭，与手动变更并发时优先保留用户操作。单实例进程内按用户加锁，扩容多实例前需引入共享并发控制。
+- **历史与遗忘**分开处理。后续模型视图和摘要跳过纯记忆管理轮，并遮盖混合查询里助手逐字引用的记忆。动态召回时只标记原文在回复里的位置，避免另外保存一份偏好。无法保证识别所有改写。更正或删除长期记忆不修改原始聊天时间线，也不会擦除其他业务对话里用户提过的文字。工具调用与结果按组保留，长轮次优先保留用户请求、补充答复和最后一组工具结果。
 - **按功能配置单主 Agent**：采用单一主 Agent，搭配独立配置的 `summarization`、`memory_extraction`、`embedding` 轻量槽位，不提前引入复杂 Multi-Agent 编排。
 
 ### 4.3 跨端核心接口、生成式 UI 与审批防重
@@ -140,7 +144,8 @@ flowchart TB
   - 会话：`POST /threads`、`GET /threads`、`GET /threads/{threadId}`、`DELETE /threads/{threadId}`
   - 执行：`POST /threads/{threadId}/runs/stream`（AG-UI 1.0 SSE）、`POST /threads/{threadId}/runs/{runId}/cancel`
   - 用 `GET /memories` 读取分页记忆和画像，`PATCH /memories/profile` 更新画像。`POST /memories` 和 `PATCH /memories/{memoryId}` 接受必填的 `content`（去首尾空白后 1 至 200 字）和可选的 `category`（`PREFERENCE`、`EXPERIENCE`、`CONSTRAINT`）。用 `DELETE /memories/{memoryId}` 删除一条记忆。
-  - 健康检查：`GET /health`
+  - `GET /health` 的 `data.mainAgentConfigured` 仅表示主模型已装载，不请求供应商或返回凭据。
+  - `GET /threads/{threadId}` 的 `activeSearch` 为 `null` 或含 `tool`、`page`、`count`、`hasMore`、`canPaginate`、`selectedPosition` 的只读对象。网页无需回传查询状态，服务端不从用户输入中恢复列表编号。
   - 非流式接口统一使用 1.0 风格外层信封（`code` / `message` / `data` / `meta.requestId`）。
 - **冷启动统一时间线、中断恢复与 Surface 退场**：`GET /api/agent/v1/threads/{threadId}` 支持分页参数（`before` / `limit`），返回按时间正序排列的统一 `timeline`（每项标明 `kind`：`"message"` 纯文本对话消息且 `content` 恒为字符串，`"form_reply"` 用户结构化表单回复且含 `role: "user"` 与 `payload`，或 `"surface"` 生成式界面快照），以及 `hasMore`、`nextBefore`、`activeDraftId`、`activeTaskContext`、`pendingApproval` 与 `pendingInterrupt`（无中断为 `null`，有中断时包含 `interruptId`、`reason`、`message`、`surfaceId`，审批及重试中断附带 `approvalId`，供冷启动直接提交 `resume`）。非中断 `forwardedProps.userAction` 触发的内部消息不进入 `timeline` 且不覆盖会话列表 `lastMessagePreview`；同一 Surface 更新覆盖保存最新快照，已完成的临时表单与过期卡片执行退场清理。
 - **AG-UI 1.0 交互**要求每次流式请求仅提交 `resume`、末尾新增的 `user` 消息或 `forwardedProps.userAction` 之一，缺省或多选返回 `400 VALIDATION_FAILED`。挂起中断时仅 `ask_user` 可直接接受自然语言回复，其他非 `resume` 请求返回 `409 INTERRUPT_PENDING`。Surface 经 `ACTIVITY_SNAPSHOT` 下发，`RUN_FINISHED.outcome` 为 `{ "type": "success" }` 或 `{ "type": "interrupt", "interrupts": [...] }`。

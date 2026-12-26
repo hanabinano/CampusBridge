@@ -10,7 +10,35 @@ from campusbridge_agent.clients.generated.models.task_detail_view_my_role import
 )
 from campusbridge_agent.errors import AgentErrorCode, BusinessApiError
 from campusbridge_agent.runtime import AgentRuntimeContext
-from campusbridge_agent.schemas import ApprovalParams, PendingApproval, ThreadReferences
+from campusbridge_agent.schemas import (
+    ApprovalParams,
+    Page,
+    PendingApproval,
+    PositiveId,
+    Size,
+    ThreadReferences,
+)
+
+SearchTool = Literal["search_open_tasks", "list_my_tasks", "search_community_posts"]
+
+
+class SearchContext(TypedDict):
+    """Thread-local references to one displayed page. No cached business facts."""
+
+    tool: SearchTool
+    filters: dict[str, str] | None
+    page: Page
+    size: Size
+    has_more: bool
+    item_ids: list[PositiveId]
+    selected_position: NotRequired[Size]
+
+
+def replace_search(
+    current: SearchContext | None, update: SearchContext | None
+) -> SearchContext | None:
+    # Parallel searches each write None. The reducer accepts those simultaneous clears.
+    return update
 
 
 class ActiveTaskContext(TypedDict):
@@ -36,6 +64,7 @@ class ToolUpdates(TypedDict, total=False):
     active_draft_id: int | None
     active_draft_version: int | None
     active_task_context: Annotated[ActiveTaskContext | None, merge_task_context]
+    active_search: Annotated[SearchContext | None, replace_search]
 
 
 class ToolState(AgentState, ToolUpdates):
@@ -77,6 +106,8 @@ def reference_updates(refs: ThreadReferences) -> ToolUpdates:
 
 
 def parallel_calls(runtime: BusinessRuntime, names: set[str]) -> bool:
+    if not runtime.state.get("messages"):
+        return False
     message = runtime.state["messages"][-1]
     return (
         isinstance(message, AIMessage)

@@ -16,10 +16,16 @@ from campusbridge_agent.clients.generated.api.users import (
     search_users,
 )
 from campusbridge_agent.clients.generated.api.verifications import get_my_verification
+from campusbridge_agent.clients.generated.models.notification_view import NotificationView
+from campusbridge_agent.clients.generated.models.notification_view_related_type import (
+    NotificationViewRelatedType,
+)
+from campusbridge_agent.clients.generated.models.notification_view_type import NotificationViewType
 from campusbridge_agent.clients.generated.models.public_review_view import PublicReviewView
 from campusbridge_agent.clients.generated.models.review_view import ReviewView
 from campusbridge_agent.clients.generated.models.user_homepage_view import UserHomepageView
 from campusbridge_agent.clients.generated.models.user_search_view import UserSearchView
+from campusbridge_agent.clients.generated.types import UNSET
 from campusbridge_agent.schemas import Page, PositiveId, Size
 from campusbridge_agent.tools.common import BusinessTool, ToolData, json_fields, paged, tool_result
 from campusbridge_agent.tools.state import (
@@ -63,6 +69,33 @@ def review_summary(review: PublicReviewView | ReviewView) -> ToolData:
         comment=review.comment,
         created_at=review.created_at,
     )
+
+
+def notification_summary(item: NotificationView) -> ToolData:
+    # Java embeds a snapshot of the post title and reply in the notification body too.
+    is_reply = item.type_ in {NotificationViewType.POST_REPLY, NotificationViewType.REPLY_PINNED}
+    data = json_fields(
+        id=item.id,
+        title=item.title,
+        content=UNSET if is_reply else item.content,
+        type=item.type_,
+        related_type=item.related_type,
+        related_id=item.related_id,
+        created_at=item.created_at,
+        target_unavailable=item.target_unavailable,
+    )
+    if (
+        item.related_type == NotificationViewRelatedType.POST
+        and not item.target_unavailable
+        and type(item.related_id) is int
+        and item.related_id > 0
+        and item.reply
+        and type(item.reply.id) is int
+        and item.reply.id > 0
+    ):
+        # Return a pointer only. Never copy cached reply bodies or parent previews.
+        data["replyId"] = item.reply.id
+    return data
 
 
 def overview_tools(business: BusinessApi) -> list[BusinessTool]:
@@ -150,7 +183,7 @@ def overview_tools(business: BusinessApi) -> list[BusinessTool]:
     async def list_unread_notifications(
         runtime: BusinessRuntime,
     ) -> Command[str]:
-        """查询本人未读通知数量与最近的未读通知。"""
+        """查询本人未读通知与数量。POST 通知可用 relatedId 和 replyId 到 search_community_posts 实时查看回复。"""
         counts, notifications = await asyncio.gather(
             business.call(runtime.context, unread_count.asyncio_detailed(client=business.client)),
             business.call(
@@ -165,16 +198,7 @@ def overview_tools(business: BusinessApi) -> list[BusinessTool]:
             {
                 "unreadCount": required(counts.unread_count),
                 "notifications": [
-                    json_fields(
-                        id=item.id,
-                        title=item.title,
-                        content=item.content,
-                        type=item.type_,
-                        related_type=item.related_type,
-                        related_id=item.related_id,
-                        created_at=item.created_at,
-                    )
-                    for item in or_else(notifications.items, [])
+                    notification_summary(item) for item in or_else(notifications.items, [])
                 ],
             },
         )

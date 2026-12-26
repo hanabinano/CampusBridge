@@ -19,6 +19,7 @@ async def test_authenticated_session_directory_and_trace(app):
         headers = {**auth_headers(), "X-Trace-Id": "directory-test"}
         health = await client.get(f"{PREFIX}/health")
         assert health.json()["data"]["pgvector"]
+        assert health.json()["data"]["mainAgentConfigured"] is False
         denied = await client.get(f"{PREFIX}/threads", headers={"X-Trace-Id": "missing-token"})
         assert denied.status_code == 401
         assert denied.json()["meta"]["requestId"] == "missing-token"

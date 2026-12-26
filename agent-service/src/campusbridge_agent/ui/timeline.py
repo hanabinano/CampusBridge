@@ -6,7 +6,13 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMe
 from langgraph.types import StateSnapshot
 from pydantic import Field, JsonValue
 
-from campusbridge_agent.harness.state import ApprovalDetail, TaskContextView, public_task
+from campusbridge_agent.harness.state import (
+    ApprovalDetail,
+    SearchContextView,
+    TaskContextView,
+    public_search,
+    public_task,
+)
 from campusbridge_agent.memory.threads import ThreadView
 from campusbridge_agent.schemas import ApiModel
 from campusbridge_agent.ui.catalog import Operation, Operations
@@ -46,6 +52,7 @@ class ThreadDetail(ThreadView):
     next_before: str | None
     active_draft_version: int | None
     active_task_context: TaskContextView | None
+    active_search: SearchContextView | None
     pending_approval: ApprovalDetail | None
     pending_interrupt: PendingInterrupt | None
 
@@ -125,6 +132,7 @@ def thread_detail(
         active_draft_id=values.get("active_draft_id"),
         active_draft_version=values.get("active_draft_version"),
         active_task_context=public_task(values.get("active_task_context")),
+        active_search=public_search(values.get("active_search")),
         pending_approval=ApprovalDetail.model_validate(pending) if pending else None,
         pending_interrupt=pending_interrupt(snapshot),
         timeline=page,

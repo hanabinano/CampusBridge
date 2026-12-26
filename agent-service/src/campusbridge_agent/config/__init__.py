@@ -6,10 +6,25 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class ChatModelSettings(BaseModel):
+    model_config = {"hide_input_in_errors": True}
     provider: Literal["openai", "anthropic"] = "openai"
     name: str
     base_url: AnyHttpUrl | None = None
     api_key: SecretStr
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Model name must not be blank")
+        return value.strip()
+
+    @field_validator("api_key")
+    @classmethod
+    def validate_key(cls, value: SecretStr) -> SecretStr:
+        if not value.get_secret_value().strip():
+            raise ValueError("Model API key must not be blank")
+        return value
 
 
 class EmbeddingSettings(BaseModel):

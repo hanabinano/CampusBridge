@@ -7,8 +7,9 @@ from pydantic import Field
 from campusbridge_agent.clients.generated.models.task_detail_view_my_role import (
     TaskDetailViewMyRole,
 )
-from campusbridge_agent.schemas import ApiInput, ApiModel, ApprovalParams, JsonObject
-from campusbridge_agent.tools.state import ActiveTaskContext, ToolState
+from campusbridge_agent.schemas import ApiInput, ApiModel, ApprovalParams, JsonObject, Page, Size
+from campusbridge_agent.tools.search_context import checked_search
+from campusbridge_agent.tools.state import ActiveTaskContext, SearchTool, ToolState
 
 
 def graph_config(thread_id: str) -> RunnableConfig:
@@ -65,6 +66,46 @@ class TaskContextView(ApiModel):
 
 def public_task(task: ActiveTaskContext | None) -> TaskContextView | None:
     return TaskContextView.model_validate(task) if task else None
+
+
+class SearchContextView(ApiModel):
+    tool: SearchTool
+    page: Page
+    count: int = Field(ge=0, le=10)
+    has_more: bool
+    can_paginate: bool
+    selected_position: Size | None
+
+
+def public_search(value: object) -> SearchContextView | None:
+    """Conversation controls need page boundaries and ordinals, never filters or IDs."""
+    search = checked_search(value)
+    if not search:
+        return None
+    return SearchContextView(
+        tool=search["tool"],
+        page=search["page"],
+        count=len(search["item_ids"]),
+        has_more=search["has_more"],
+        can_paginate=search["filters"] is not None,
+        selected_position=search.get("selected_position"),
+    )
+
+
+def model_search(value: object) -> JsonObject | None:
+    """Keep search filters and IDs in the model view, outside public state and memory."""
+    search = checked_search(value)
+    if not search:
+        return None
+    return {
+        "tool": search["tool"],
+        "filters": dict(search["filters"]) if search["filters"] is not None else None,
+        "page": search["page"],
+        "size": search["size"],
+        "hasMore": search["has_more"],
+        "itemIds": [*search["item_ids"]],
+        "selectedPosition": search.get("selected_position"),
+    }
 
 
 class ApprovalView(ApiModel):
