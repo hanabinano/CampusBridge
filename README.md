@@ -11,7 +11,7 @@ CampusBridge 是校园互助应用，提供校园实名、互助任务、社区�
 - **1.0 业务服务（`core-service/`，`com.campusbridge`）**：Java 17、Spring Boot 3.5、MyBatis-Plus、MySQL 9.7 LTS 和 Redis。验证码邮件支持 Resend、原有 HTTP 服务、SMTP 和本地日志，图片使用本地持久卷存储。
 - **2.0 Agent 服务（`agent-service/`）**：Python 3.13、FastAPI、LangGraph、PostgreSQL（pgvector），基于 AG-UI 1.0 SSE 与 A2UI v0.9 提供对话式任务协助、长期记忆与行为评测。
 - **Web 前端（`frontend/`）** 使用 Vue 3、Vite 和 Vue Router。普通用户可从「AI 助手」查找任务、整理草稿和确认操作，接入方法见 [Web 助手开发与验收](docs/agent/web-client.md)。
-- **鸿蒙客户端**：架构与技术选型已冻结于 [鸿蒙客户端架构与技术选型](docs/agent/harmonyos-client.md)，将在 PoC 验证后重建。
+- **鸿蒙客户端（`app/`）**：当前为 ArkTS 与 ArkUI 基础工程，处于兼容性验证阶段。默认入口用本地样例展示流式文本、任务卡片和按钮交互。真机网络、认证与渲染性能仍待验证，详见[客户端说明](app/README.md)。
 
 ## 仓库结构
 
@@ -20,6 +20,7 @@ CampusBridge 是校园互助应用，提供校园实名、互助任务、社区�
 | `core-service/` | Spring Boot 1.0 业务服务，源码根包为 `com.campusbridge`，按业务模块组织 |
 | `agent-service/` | Python 2.0 Agent 服务、领域技能及单元/集成/行为评测 |
 | `frontend/` | Vue 3 + Vite Web 客户端 |
+| `app/` | HarmonyOS 原生客户端与接口代码生成工具 |
 | `deploy/` | 演示数据脚本、开发与测试配置、原生产环境及 [Web Agent 独立站部署](deploy/qiuyu/README.md) |
 | `docs/` | 1.0 核心文档、2.0 Agent 与鸿蒙架构文档、工程评审、课程材料和历史归档 |
 | `evidence/` | 课程阶段联调与答辩留存证据 |
@@ -40,7 +41,9 @@ CampusBridge 是校园互助应用，提供校园实名、互助任务、社区�
 
 [OpenAPI](docs/openapi.yaml) 与 [Flyway 迁移脚本](core-service/src/main/resources/db/migration/) 保留在现有生成和维护位置。代码与规格的差距见[工程评审](docs/reviews/README.md)，工程执行约定见 [AGENTS.md](AGENTS.md)。
 
-2.0 需求与架构见 [2.0 需求规格](docs/agent/srs.md)、[2.0 总体架构](docs/agent/architecture.md) 与 [鸿蒙客户端架构与技术选型](docs/agent/harmonyos-client.md)。M1～M4 阶段交付、协作记录与答辩材料见[课程材料](docs/coursework/README.md)。原 P0～P4 材料见[历史归档](docs/archive/README.md)。
+2.0 业务场景与系统分工见 [2.0 需求规格](docs/agent/srs.md)和 [2.0 总体架构](docs/agent/architecture.md)。鸿蒙端页面与交互见[鸿蒙客户端产品设计](docs/agent/harmonyos-product-design.md)，实现方案见[鸿蒙客户端架构与技术选型](docs/agent/harmonyos-client.md)。
+
+M1～M4 阶段交付、协作记录与答辩材料见[课程材料](docs/coursework/README.md)。原 P0～P4 材料见[历史归档](docs/archive/README.md)。
 
 ## Docker 环境
 
