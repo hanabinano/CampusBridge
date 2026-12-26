@@ -42,6 +42,7 @@ async function mock(page: Page, initial: Thread, replies: Thread[] = [], options
     const url = new URL(request.url())
     const endpoint = request.method() + ' ' + url.pathname.slice('/api/agent/v1'.length)
     auth.push(request.headers().authorization)
+    if (endpoint === 'GET /health') return result(route, { mainAgentConfigured: true })
     if (endpoint === 'GET /threads') return result(route, { items: [{ threadId: id, title: thread.title }], page: 1, size: 20, hasMore: false })
     if (endpoint === 'POST /threads') {
       creates.push(request.postDataJSON())
@@ -156,3 +157,110 @@ for (const kind of ['stale', 'incomplete'] as const) {
     state.verify()
   })
 }
+
+browserTest('助手未配置模型时不创建空会话，仍可读取历史，配置后可重试', async page => {
+  const state = await mock(page, base)
+  let configured = false
+  await page.route('**/api/agent/v1/health', route => result(route, { mainAgentConfigured: configured }))
+  await page.goto('/assistant')
+  await page.getByText('管理员尚未配置主模型', { exact: false }).waitFor()
+  await page.getByRole('link', { name: '校园互助' }).first().waitFor()
+  const input = page.getByRole('textbox', { name: '给助手发消息' })
+  assert.equal(await input.isDisabled(), true)
+  assert.equal(state.creates.length, 0)
+  configured = true
+  await button(page, '重新检查').click()
+  await input.fill('主校区有什么任务？')
+  await input.press('Enter')
+  await page.getByText('本次操作已处理').waitFor()
+  assert.equal(state.creates.length, 1)
+  state.verify()
+})
+
+browserTest('刷新后按最近的搜索翻页与查看指定序号，不让客户端指定业务编号', async page => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  const search = { tool: 'search_community_posts' as const, page: 1, count: 2, hasMore: true, canPaginate: true }
+  const state = await mock(page, { ...base, activeSearch: search }, [
+    { ...base, activeTaskContext: { taskId: 8 }, activeSearch: { ...search, page: 2, hasMore: false, selectedPosition: 1 } }, complete
+  ])
+  await page.goto(path)
+  assert.equal(await button(page, '上一页').count(), 0)
+  await button(page, '下一页').click()
+  await page.getByText('校园帖子 · 第 2 页').waitFor()
+  await page.getByRole('link', { name: '上次查看的任务 #8' }).waitFor()
+  await page.reload()
+  await button(page, '上一页').waitFor()
+  assert.equal(await button(page, '下一页').count(), 0)
+  const input = page.getByRole('textbox', { name: '给助手发消息' })
+  await input.fill('先不要翻页')
+  assert.equal(await button(page, '看详情').isDisabled(), true)
+  await input.clear()
+  await page.getByRole('combobox', { name: '选择列表序号' }).selectOption('2')
+  await button(page, '看详情').click()
+  await page.getByText('本次操作已处理').waitFor()
+  assert.equal(state.turns.length, 2)
+  assert.equal(state.turns[0].messages[0].content, '沿用刚才的校园帖子列表，看下一页。')
+  assert.equal(state.turns[1].messages[0].content, '沿用刚才的校园帖子列表，查看本页第 2 条的详情。')
+  assert.equal(state.turns[1].messages.length, 1)
+  assert.equal(await page.getByRole('navigation', { name: '接着查询' }).count(), 0)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+  state.verify()
+})
+
+browserTest('手机上管理记忆，限制输入长度、保留失败内容、取消或确认删除，偏好单独保存', async page => {
+  await page.setViewportSize({ width: 360, height: 720 })
+  const state = await mock(page, base)
+  const entries: { memoryId: string; category: string; content: string; source: string }[] = []
+  const writes: string[] = []
+  await page.route('**/api/agent/v1/memories**', async route => {
+    const request = route.request()
+    const key = request.method() + ' ' + new URL(request.url()).pathname.slice('/api/agent/v1'.length)
+    if (key === 'GET /memories') return result(route, { items: entries, page: 1, hasMore: false, profile: {} })
+    writes.push(key)
+    if (key === 'DELETE /memories/m-1') {
+      entries.length = 0
+      return result(route, null)
+    }
+    const data = request.postDataJSON()
+    if (key === 'PATCH /memories/profile') return result(route, data)
+    if (data.content.includes('取件码')) return route.fulfill({
+      status: 400, json: { code: 'VALIDATION_FAILED', message: '请去掉隐私内容' }
+    })
+    entries[0] = { memoryId: 'm-1', source: 'USER_DECLARED', ...data }
+    return result(route, entries[0])
+  })
+  await page.goto('/assistant')
+  await button(page, '偏好与记忆').click()
+  await button(page, '添加记忆').click()
+  const input = page.getByRole('textbox', { name: '记忆内容' })
+  await input.fill('周'.repeat(201))
+  assert.equal(await button(page, '保存记忆').isDisabled(), true)
+  await input.fill('请记住取件码')
+  await button(page, '保存记忆').click()
+  await page.getByText('请去掉隐私内容', { exact: false }).first().waitFor()
+  assert.equal(await input.inputValue(), '请记住取件码')
+  await input.fill('我周六上午有空')
+  await page.getByRole('radio', { name: '限制' }).check()
+  await button(page, '保存记忆').click()
+  await page.getByText('我周六上午有空', { exact: true }).waitFor()
+  assert.equal(entries[0].category, 'CONSTRAINT')
+  await button(page, '编辑记忆').click()
+  await input.fill('我周三上午有空')
+  await button(page, '保存记忆').click()
+  await page.getByText('我周三上午有空', { exact: true }).waitFor()
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+  await button(page, '删除记忆').click()
+  await button(page, '取消').click()
+  await page.getByText('删除记忆？').waitFor({ state: 'hidden' })
+  assert.equal(entries.length, 1)
+  await button(page, '删除记忆').click()
+  await button(page, '删除').click()
+  await page.getByText('还没有保存的记忆').waitFor()
+  await button(page, '任务偏好').click()
+  await page.getByLabel('沟通偏好').fill('优先用中文')
+  await button(page, '保存偏好').click()
+  await page.getByText('偏好已保存').waitFor()
+  assert.deepEqual(writes, ['POST /memories', 'POST /memories', 'PATCH /memories/m-1', 'DELETE /memories/m-1', 'PATCH /memories/profile'])
+  assert.equal(state.creates.length, 0)
+  state.verify()
+})

@@ -265,7 +265,7 @@ jobs:
           curl -fsS --max-time 20 --retry 3 "$site/assistant" | grep 'id="app"' >/dev/null
           curl -fsS --max-time 20 --retry 3 "$site/api/v1/content?size=1" | jq -e '.code == "SUCCESS"' >/dev/null
           curl -fsS --max-time 20 --retry 3 "$site/api/agent/v1/health" |
-            jq -e '.data | .status == "UP" and .postgres and .pgvector and .businessService' >/dev/null
+            jq -e '.data | .status == "UP" and .postgres and .pgvector and .businessService and .mainAgentConfigured' >/dev/null
           echo "Verified [campusbridge.qiuyu.online]($site) at $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
 
   deploy:

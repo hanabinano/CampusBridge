@@ -75,6 +75,8 @@ export function useAssistant() {
   const stopping = ref(false)
   const loading = ref(false)
   const blocked = ref(false)
+  const modelMissing = ref(false)
+  const checkingModel = ref(false)
   const scroll = useTemplateRef<HTMLElement>('timeline')
   const folded = ref(true)
   const busy = computed(() => running.value || loading.value || stopping.value)
@@ -94,6 +96,20 @@ export function useAssistant() {
   })
   const current = (op: number) => op === epoch && session.isCurrent(version)
   const threadLink = (id = '') => ({ name: 'assistant', params: { threadId: id } })
+
+  async function checkModel() {
+    if (checkingModel.value) return
+    checkingModel.value = true
+    error.value = ''
+    try {
+      const health = await client.health()
+      modelMissing.value = health.mainAgentConfigured === false
+    } catch {
+      // Older gateways may not expose health. The stream endpoint remains authoritative.
+      if (modelMissing.value) error.value = '暂时无法检查助手配置，请稍后重试'
+    } finally { checkingModel.value = false }
+  }
+  const initialCheck = checkModel()
 
   async function loadHistory(next = 1) {
     const seq = ++listing
@@ -211,13 +227,15 @@ export function useAssistant() {
   }
 
   async function submit(input: Input, fromComposer = false) {
-    if (busy.value || blocked.value) return
+    if (busy.value || blocked.value || modelMissing.value) return
     const op = epoch
     const api = client
     const previousText = text.value
     loading.value = true
     error.value = ''
     try {
+      await initialCheck
+      if (!current(op) || modelMissing.value) return
       if (!thread.value) {
         if (route.params.threadId || input.kind !== 'message') return
         const { taskId, draftId } = reference.value
@@ -265,6 +283,10 @@ export function useAssistant() {
       if (!current(op)) return
       if (fromComposer) text.value = previousText
       error.value = errorMessage(cause)
+      if (cause instanceof AssistantError && cause.code === 'SERVICE_UNAVAILABLE' && cause.message === '主模型尚未配置') {
+        modelMissing.value = true
+        error.value = ''
+      }
       const id = String(route.params.threadId || '')
       if (id) {
         blocked.value = true
@@ -307,6 +329,7 @@ export function useAssistant() {
   return {
     thread, rows, history, page, more, loadingHistory, historyError, text, error, status, running,
     stopping, loading, blocked, folded, busy, pending, approval, reference,
+    modelMissing, checkingModel, checkModel,
     threadLink, loadHistory, load, start, archive, submit, send, stop
   }
 }

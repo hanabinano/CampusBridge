@@ -169,11 +169,15 @@ test('读取旧记录时保留完整游标，会话归档与记忆请求使用�
   await client.list(2)
   await client.open('thread', '2026-12-25T11:11:11+08:00|msg:3')
   await client.archive('thread')
+  await client.health()
   await client.memories(2)
+  await client.saveMemory({ category: 'PREFERENCE', content: '我喜欢跑腿' })
+  await client.saveMemory({ category: 'CONSTRAINT', content: '只在周末有空' }, 'memory-1')
   await client.saveProfile({ preferredCampuses: ['主校区'] })
   await client.forget('memory-1')
   assert.deepEqual(requests, [
     'GET /threads?page=2', 'GET /threads/thread?before=2026-12-25T11%3A11%3A11%2B08%3A00%7Cmsg%3A3',
-    'DELETE /threads/thread', 'GET /memories?page=2', 'PATCH /memories/profile', 'DELETE /memories/memory-1'
+    'DELETE /threads/thread', 'GET /health', 'GET /memories?page=2', 'POST /memories',
+    'PATCH /memories/memory-1', 'PATCH /memories/profile', 'DELETE /memories/memory-1'
   ])
 })

@@ -57,6 +57,11 @@ header button:hover { color: var(--color-brand); }
 .assistant :deep(:is(th,td)) { padding: 4px 8px; border: 1px solid var(--color-border); }
 .assistant :deep(pre) { padding: 10px; background: var(--color-surface-muted); border-radius: 6px; }
 .bottom { padding-block: 8px 14px; }
+.model-notice {
+  display: flex; gap: 10px; align-items: center; justify-content: space-between;
+  padding: 12px; font-size: 14px; margin-bottom: 10px; border-radius: var(--radius-control);
+  background: var(--color-warning-bg); color: var(--color-warning-text);
+}
 .notice, .question { font-size: 14px; margin-bottom: 8px; flex-wrap: wrap; max-height: 112px; overflow-y: auto; }
 .notice { color: var(--el-color-danger-dark-2); }
 .question { justify-content: space-between; }

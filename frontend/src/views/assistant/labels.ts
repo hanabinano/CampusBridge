@@ -45,6 +45,8 @@ export function display(value: unknown, key = '', depth = 0): string {
 }
 
 const tools: Record<string, string> = {
+  continue_search: '正在按上一轮的顺序查询', search_community_posts: '正在查找校园帖子',
+  search_memories: '正在查找你的长期记忆', manage_memory: '正在核对记忆变更',
   load_skill: '正在核对操作流程', search_open_tasks: '正在查找招募中的任务', get_task_detail: '正在核对任务详情',
   list_my_tasks: '正在读取我的任务', list_my_task_drafts: '正在读取草稿', get_task_draft: '正在核对草稿',
   save_task_draft: '正在整理草稿', publish_task: '正在核对发布信息', list_task_applications: '正在查询申请人',

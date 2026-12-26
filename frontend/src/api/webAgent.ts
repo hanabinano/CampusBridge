@@ -33,12 +33,22 @@ export type Profile = {
   privacyPreferences?: { avoidPreciseDormInPublicText?: boolean | null } | null
 }
 type Page<T> = { items: T[]; page: number; size: number; hasMore: boolean }
-export type Memories = Page<{
+export type Memory = {
   memoryId: string
   category: 'PREFERENCE' | 'EXPERIENCE' | 'CONSTRAINT'
   content: string
   source: 'USER_DECLARED' | 'AGENT_INFERRED'
-}> & { profile: Profile }
+}
+export type MemoryWrite = Pick<Memory, 'category' | 'content'>
+export type Memories = Page<Memory> & { profile: Profile }
+export type ActiveSearch = {
+  tool: 'search_open_tasks' | 'list_my_tasks' | 'search_community_posts'
+  page: number
+  count: number
+  hasMore: boolean
+  canPaginate: boolean
+  selectedPosition?: number | null
+}
 export type Approval = {
   approvalId: string
   actionName: string
@@ -67,6 +77,7 @@ export interface Thread extends ThreadSummary {
   )>
   pendingInterrupt: Pending | null
   pendingApproval?: Approval | null
+  activeSearch?: ActiveSearch | null
   activeTaskContext?: { taskId: number; termsVersion?: number; proofId?: number } | null
   activeDraftVersion?: number | null
   hasMore?: boolean
@@ -151,7 +162,11 @@ export function createCampusAgent(session: Session, request: RequestFn, transpor
   const create = (data: Reference = {}) => rest<ThreadSummary>('POST', '/threads', data)
   const list = (page = 1) => rest<Page<ThreadSummary>>('GET', '/threads?page=' + page)
   const archive = (id: string) => rest<void>('DELETE', pathOf(id))
+  const health = () => rest<{ mainAgentConfigured?: boolean }>('GET', '/health', undefined, 4000)
   const memories = (page = 1) => rest<Memories>('GET', '/memories?page=' + page)
+  const saveMemory = (data: MemoryWrite, id?: string) => id
+    ? rest<Memory>('PATCH', '/memories/' + encodeURIComponent(id), data)
+    : rest<Memory>('POST', '/memories', data)
   const saveProfile = (profile: Profile) => rest<Profile>('PATCH', '/memories/profile', profile)
   const forget = (id: string) => rest<void>('DELETE', '/memories/' + encodeURIComponent(id))
 
@@ -243,5 +258,5 @@ export function createCampusAgent(session: Session, request: RequestFn, transpor
       turn.agent.abortRun()
     }
   }
-  return { list, create, open, archive, run, stop, memories, saveProfile, forget }
+  return { list, create, open, archive, run, stop, health, memories, saveProfile, saveMemory, forget }
 }

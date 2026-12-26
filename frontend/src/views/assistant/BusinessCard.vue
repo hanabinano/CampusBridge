@@ -33,6 +33,7 @@ function describe(item: Fields) {
       <p v-if="!tasks.length">没有找到符合条件的任务，可以试试更换关键词或任务类型。</p>
       <div v-for="(item, index) in tasks" :key="index" class="record__item">
         <div class="record__heading">
+          <span v-if="name === 'TaskList'" class="position" aria-hidden="true">{{ index + 1 }}</span>
           <router-link v-if="taskId(item)" :to="{ name: 'task-detail', params: { taskId: taskId(item) } }">
             {{ text(item.title) || '任务 #' + taskId(item) }}<ChevronRight :size="16" />
           </router-link>
@@ -102,6 +103,8 @@ function describe(item: Fields) {
 }
 .record__item + .record__item { padding-top: 10px; border-top: 1px solid var(--color-divider); }
 .record__heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.record__heading a { flex: 1; }
+.position { font-size: 13px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 .reward { color: var(--color-brand); white-space: nowrap; }
 a { display: inline-flex; align-items: center; font-weight: 600; color: var(--color-brand); }
 a:hover { text-decoration: underline; }
