@@ -6,11 +6,11 @@
 
 | 范围 | 结果和证据 |
 | --- | --- |
-| 校园路网 | 52 处地标和 11 个已核对楼座都能从南门生成步行路线。算法检查 615 段模型道路，排除穿出校界、穿过楼体和穿湖的路段。骑行遇步道按推行计时。另测同点、反向、无通路、未授权、模糊地址及非法网格。见 [campusRoutes.test.ts](../../frontend/verification/campusRoutes.test.ts) |
+| 校园路网 | 52 处地标和 11 个已核对楼座都能从南门生成步行路线。另对不同地点间的双向步行、骑行做全组合检查，7,812 组均有路线，双向耗时一致，分步距离与总长一致。算法检查 615 段模型道路，排除穿出校界、穿过楼体和穿湖的路段。骑行遇步道按推行计时。另测同点、反向、无通路、未授权、模糊地址及非法网格。见 [campusRoutes.test.ts](../../frontend/verification/campusRoutes.test.ts) |
 | 服务和契约 | 本地 JDK 17、MySQL 8.0.43 和 Redis 7.4 隔离环境，从空库执行 Flyway 到 V6。Checkstyle、OpenAPI 导出和 Maven verify 通过，493 项通过。覆盖真实数据库读写、HTTP 角色、重复和乱序请求、并发推进、旧共享撤销、到达后不结算、退回后重新配送。见 [DeliveryJourneyMySqlTest](../../core-service/src/test/java/com/campusbridge/task/DeliveryJourneyMySqlTest.java) 和 [DeliveryHttpMySqlTest](../../core-service/src/test/java/com/campusbridge/task/DeliveryHttpMySqlTest.java) |
-| Web | Node 24，类型、ESLint、API 一致性及启用 Web Agent 的生产构建通过。118 项单元测试、6 项组件测试、108 项浏览器测试通过。含三维与兼容地图、320 像素窄屏、附近任务、选点、模拟移动、授权迟到、断网过期、切后台和关闭地图。见 [routes.test.ts](../../frontend/verification/browser/routes.test.ts) |
-| 双账号 | 在全新本地演示库，浏览器通过真实应用接口从图书馆发单到第三社区 B 座。另一浏览器接单，主动开启共享。发单页收到位置及两段路线。取件后只显示送达段，到达后位置消失，仍须提交交付。见 [delivery.ts](../../frontend/verification/live/delivery.ts) |
-| 助手 | 重新生成业务客户端，Ruff、Pyright 通过。使用临时 PostgreSQL 环境运行单元、评估与本地集成测试，368 项通过。未启用付费真模型试调用，跳过 1 项。依赖 Docker 的 3 项核心服务联调由 CI 在独立环境运行。助手保留原地址未改动时已有的公开标记，不能开启或查询实时共享 |
+| Web | Node 24，类型、ESLint、API 一致性及启用 Web Agent 的生产构建通过。119 项单元测试、6 项组件测试、109 项浏览器测试通过。含三维与兼容地图、320 像素窄屏、附近任务、选点、模拟移动、授权迟到、断网过期、切后台和关闭地图。额外验证取件点待确认时仍能显示共享标记，地名避让路线。见 [routes.test.ts](../../frontend/verification/browser/routes.test.ts) |
+| 双账号 | 在全新本地演示库，浏览器通过真实应用接口从图书馆发单到第三社区 B 座。另一浏览器接单，主动开启共享。发单页收到位置及两段路线，发单人开启自己的导航后仍能看接单人标记，停止导航后恢复接单人的预计到达时间。取件后只显示送达段，到达后位置消失，仍须提交交付。见 [delivery.ts](../../frontend/verification/live/delivery.ts) |
+| 助手 | 重新生成业务客户端，Ruff、Pyright 通过。使用临时 PostgreSQL 环境运行单元、评估与本地集成测试，368 项通过。未启用付费真模型试调用，跳过 1 项。另将 3 项核心服务联调的启动方式换成本机临时 JAR 和隔离数据库，保留用例与断言，3 项通过。CI 保留原始容器构建与联调。助手保留原地址未改动时已有的公开标记，不能开启或查询实时共享 |
 
 ## 仍需留意
 

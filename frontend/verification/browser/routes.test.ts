@@ -299,6 +299,32 @@ browserTest('接单人逐项确认配送，取件后只剩送达一段，标记�
   assert.equal(await button(map, '共享位置').count(), 0)
 })
 
+browserTest('发单人可在待确认地址和本人导航时看共享点，双方的到达时间分开标注', async page => {
+  await flat(page)
+  await mockLocation(page)
+  const now = Date.now()
+  await page.route('**/api/v1/tasks/1/delivery', route => result(route, {
+    stage: 'TO_PICKUP', serverTime: new Date(now).toISOString(),
+    position: { x: 400, z: -275, accuracy: 50, updatedAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + 60000).toISOString() }
+  }))
+  const map = await workingMap(page, { ...task, requesterId: 2, myRole: 'REQUESTER', providerId: 4,
+    location: '教学楼北门', locationPin: undefined })
+  await map.getByText(/接单人约在橙色标记处/).waitFor()
+  assert.equal(await map.locator('.courier').count(), 1)
+  assert.equal(await map.locator('.track').count(), 0)
+  await button(map, '选择取件点').click()
+  await button(map, '第一公共教学楼').click()
+  await map.getByText(/接单人预计/).waitFor()
+  assert.equal(await map.locator('.track').count(), 2)
+  await button(map, '从我的位置导航').click()
+  await map.getByText(/我预计/).waitFor()
+  assert.equal(await map.locator('.courier').count(), 1)
+  assert.equal(await map.getByRole('img', { name: '我的位置' }).count(), 1)
+  await button(map, '停止导航').click()
+  await map.getByText(/接单人预计/).waitFor()
+})
+
 browserTest('发单方只读最新共享点，服务器时钟独立，未到下一次轮询也会删除过期点', async page => {
   await flat(page)
   const now = Date.parse('2032-04-10T10:00:00Z')

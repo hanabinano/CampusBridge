@@ -5,6 +5,30 @@ export { previewView } from './view'
 
 export type ReservedArea = [left: number, top: number, right: number, bottom: number]
 
+/** 为线条和白色描边留空。斜线分段取包围盒，避免隐藏整块地图的地名。 */
+export function routeAreas(view: View, points: Point[]): ReservedArea[] {
+  const areas: ReservedArea[] = []
+  if (points.length < 2) return areas
+  let [x, y] = view.project(points[0])
+  for (let i = 1; i < points.length; i++) {
+    const [endX, endY] = view.project(points[i])
+    const dx = endX - x, dy = endY - y
+    if (Math.max(x, endX) >= 0 && Math.min(x, endX) <= view.width &&
+        Math.max(y, endY) >= 0 && Math.min(y, endY) <= view.height) {
+      const count = Math.max(1, Math.ceil(Math.min(Math.abs(dx), Math.abs(dy)) / 24))
+      for (let step = 0; step < count; step++) {
+        const left = x + dx * step / count, top = y + dy * step / count
+        const right = left + dx / count, bottom = top + dy / count
+        areas.push([Math.min(left, right) - 4, Math.min(top, bottom) - 4,
+          Math.max(left, right) + 4, Math.max(top, bottom) + 4])
+      }
+    }
+    x = endX
+    y = endY
+  }
+  return areas
+}
+
 type MarkerOptions = {
   active?: Landmark
   hovered?: Landmark

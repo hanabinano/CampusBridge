@@ -36,24 +36,25 @@ interface TripOptions {
   pickup?: RouteStop
   dropoff?: RouteStop
   traveller?: RouteStop
+  /** 共享标记与导航起点独立。发单人可同时查看接单人和自己的位置。 */
+  courier?: RouteStop
   delivery: boolean
   pickedUp: boolean
   mode: TravelMode
 }
 
 /** 未取件时保留两段。只有配送进度明确改变，才跳过取件点。 */
-export function planTrip({ pickup, dropoff, traveller, delivery, pickedUp, mode }: TripOptions): RoutePreview {
+export function planTrip({ pickup, dropoff, traveller, courier, delivery, pickedUp, mode }: TripOptions): RoutePreview {
   const stops = [traveller, traveller && pickedUp && dropoff ? undefined : pickup, dropoff]
     .filter((s): s is RouteStop => !!s)
-  const legs: RouteLeg[] = []
+  const preview: RoutePreview = { legs: [], pickup, dropoff, delivery, live: !!traveller,
+    courier: courier ?? (traveller?.source === 'courier' ? traveller : undefined) }
   for (let i = 1; i < stops.length; i++) {
     const leg = planLeg(stops[i - 1], stops[i], mode)
-    if (leg) legs.push(leg)
-    else return { legs: [], live: !!traveller, delivery, pickup, dropoff, missingRoad: true,
-      courier: traveller?.source === 'courier' ? traveller : undefined }
+    if (!leg) return { ...preview, legs: [], missingRoad: true }
+    preview.legs.push(leg)
   }
-  return { legs, pickup, dropoff, delivery, live: !!traveller,
-    courier: traveller?.source === 'courier' ? traveller : undefined }
+  return preview
 }
 
 export const minutes = (seconds: number) => Math.max(1, Math.ceil(seconds / 60))

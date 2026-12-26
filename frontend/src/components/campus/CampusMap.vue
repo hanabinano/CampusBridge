@@ -18,7 +18,7 @@ import { useCampusLocation } from './useCampusLocation'
 import { createControls } from './controls'
 import { outline } from './geometry'
 import { findPlaces, landmarks, overview, type Category, type Landmark } from './landmarks'
-import { placeMarkers, type ReservedArea } from './markers'
+import { placeMarkers, routeAreas, type ReservedArea } from './markers'
 import { placeIcon } from './placeIcons'
 import { placeFromKey, placeKey, requestedSection, sections } from './residences'
 import type { createCampusScene } from './scene'
@@ -118,6 +118,7 @@ function drawLabels() {
   if (!alive || !view) return
   const candidates = planning.value || nearby.value ? landmarks : closeUp.value ? places.value.filter(place => place.id !== active.value?.id) : places.value
   const areas = reserved.value.slice()
+  for (const leg of trip.value?.legs ?? []) areas.push(...routeAreas(view, leg.points))
   for (const { x, y } of taskPins.value) areas.push([x - 17, y - 35, x + 17, y + 3])
   for (const stop of [trip.value?.pickup, trip.value?.dropoff, trip.value?.courier]) {
     if (!stop) continue

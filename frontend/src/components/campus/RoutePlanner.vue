@@ -67,8 +67,9 @@ const traveller = computed(() => {
 const plan = computed(() => planTrip({
   pickup: isTask || !fromMine.value ? pickup.value : undefined,
   dropoff: dropoff.value, mode: mode.value, delivery, traveller: traveller.value,
-  pickedUp: pickedUp.value
+  pickedUp: pickedUp.value, courier: journey.courier.value
 }))
+const viewingCourier = computed(() => traveller.value?.source === 'courier')
 const metres = computed(() => plan.value.legs.reduce((sum, leg) => sum + leg.length, 0))
 const seconds = computed(() => plan.value.legs.reduce((sum, leg) => sum + leg.seconds, 0))
 const now = ref(Date.now())
@@ -284,9 +285,10 @@ watch(mode, () => { if (!following.value) frame() })
             <span v-if="metres >= 5">约 {{ minutes(seconds) }} 分钟</span>
           </div>
           <p v-if="showArrival" class="note" :class="{ late }">
-            预计 {{ campusClock(arrival) }} 到达 · {{ late ? '可能超过交付截止时间' : '未计等待时间' }}
+            {{ viewingCourier ? '接单人' : '我' }}预计 {{ campusClock(arrival) }} 到达 · {{ late ? '可能超过交付截止时间' : '未计等待时间' }}
           </p>
-          <p v-if="firstStep && plan.live" class="next-step"><Navigation :size="14" />{{ firstStep }}</p>
+          <p v-if="viewingCourier" class="next-step"><Navigation :size="14" />接单人下一站 · {{ first.to.name }}</p>
+          <p v-else-if="firstStep && plan.live" class="next-step"><Navigation :size="14" />{{ firstStep }}</p>
           <p v-else class="note">{{ plan.live ? '剩余路程' : '校内路程' }} · {{ mode === 'cycle' ? '步道按推行估算' : '按步行速度估算' }}</p>
         </div>
         <p v-if="plan.missingRoad" class="note">该位置离已知道路较远，请换到附近的主路或楼前。</p>

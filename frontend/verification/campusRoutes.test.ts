@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { closeToStop, framePoints, minutes, planLeg, planTrip } from '@/components/campus/directions'
 import { insideCampus, landmarks } from '@/components/campus/landmarks'
+import { routeAreas } from '@/components/campus/markers'
 import { placeKey, sections } from '@/components/campus/residences'
 import { landmarkStop, metres, pickedGrid, resolveStop, stopFromKey, suggestedPlaces, taskStops, type RouteStop } from '@/components/campus/routePlaces'
 import { sharingGrid } from '@/components/campus/useCampusLocation'
+import { makeView } from '@/components/campus/view'
 import { nearestRoad, openSegment, roadSegments } from '@/components/campus/walkNetwork'
 import { draftFields, toCreateTaskRequest, toDraftRequest } from '@/composables/task/taskForm'
 
@@ -31,6 +33,17 @@ it('所有已核实地标和楼座都能从南门沿连通路网抵达，规划�
   for (const { a, b } of roadSegments()) assert.ok(openSegment(a.point, b.point))
   assert.equal(openSegment([-160, 0], [200, 0]), false)
   assert.equal(nearestRoad([980, 0]), undefined)
+})
+
+it('地标排版为路线留空，斜向道路旁仍能显示地名', () => {
+  const view = makeView(390, 410, { zoom: 3, center: [0, 0], bearing: .23, tilt: .6 })
+  const areas = routeAreas(view, [view.unproject([50, 360]), view.unproject([340, 70]), view.unproject([340, 280])])
+  function contains(x: number, y: number) {
+    return areas.some(([l,t,r,b]) => x >= l && x <= r && y >= t && y <= b)
+  }
+  for (let x = 50; x <= 340; x++) assert.ok(contains(x, 410 - x))
+  assert.ok(contains(343, 230))
+  assert.equal(contains(130, 130), false)
 })
 
 it('绕行校内道路，步道按推行估时，反向、同一点及校外定位可处理', () => {
@@ -83,6 +96,13 @@ it('配送导航仅在取件后跳过第一站，不把网格位置作为公开�
   const later = planTrip({ ...params, pickedUp: true })
   assert.deepEqual(later.legs.map(leg => leg.to.key), ['east'])
   assert.equal(later.legs[0].from, traveller)
+  const waiting = planTrip({ ...params, courier: traveller, pickup: undefined, traveller: undefined, pickedUp: false })
+  assert.equal(waiting.legs.length, 0)
+  assert.equal(waiting.courier, traveller)
+  const personal = planTrip({ ...params, courier: traveller, traveller: south, pickedUp: false })
+  assert.equal(personal.legs[0].from, south)
+  assert.equal(personal.courier, traveller)
+  assert.ok(framePoints(personal).includes(traveller.point))
   assert.equal(closeToStop(library.point, library, 80), false)
   assert.equal(closeToStop(library.point, library, 15), true)
   assert.equal(closeToStop(south.point, library, 10), false)
