@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 from langgraph.types import StateSnapshot
-from pydantic import Field, JsonValue
+from pydantic import Field, JsonValue, ValidationError
 
 from campusbridge_agent.harness.state import (
     ApprovalDetail,
@@ -15,8 +15,8 @@ from campusbridge_agent.harness.state import (
 )
 from campusbridge_agent.memory.threads import ThreadView
 from campusbridge_agent.schemas import ApiModel
-from campusbridge_agent.ui.catalog import Operation, Operations
-from campusbridge_agent.ui.surfaces import PendingInterrupt, interrupt_surfaces, pending_interrupt
+from campusbridge_agent.ui.operations import Operation, Operations
+from campusbridge_agent.ui.surfaces import PendingInterrupt, SurfaceState
 
 
 class TimelineItem(ApiModel):
@@ -101,26 +101,41 @@ def thread_detail(
         if item := conversation_item(message, created_at):
             items.append(item)
 
-    pending = values.get("pending_approval") if snapshot.interrupts else None
-    interrupted = interrupt_surfaces(snapshot)
-    for key in interrupted:
-        surface_times[key] = (
+    screen = SurfaceState.from_checkpoint(snapshot)
+    pending = screen.approval
+    for info in screen.interrupts.values():
+        surface_times[info.surface_id] = (
             pending["created_at"]
             if pending
             else snapshot.created_at or thread.created_at.isoformat()
         )
-    surfaces = values.get("ui_surfaces", {}) | interrupted
-    for key, operations in surfaces.items():
-        if key in surface_times:
+    for key, operations in screen.operations.items():
+        if key not in surface_times:
+            continue
+        try:
+            validated = Operations.validate_python(operations)
+        except ValidationError:
+            # A saved card may predate the typed catalog. Keep the cursor and the
+            # original checkpoint, but never replay an action we cannot validate.
             items.append(
-                SurfaceItem(
+                MessageItem(
                     item_id=f"surface:{key}",
-                    kind="surface",
+                    kind="message",
                     created_at=surface_times[key],
-                    surface_id=key,
-                    operations=Operations.validate_python(operations),
+                    role="assistant",
+                    content="这张旧卡片暂时无法展示，请到业务详情页核对。",
                 )
             )
+            continue
+        items.append(
+            SurfaceItem(
+                item_id=f"surface:{key}",
+                kind="surface",
+                created_at=surface_times[key],
+                surface_id=key,
+                operations=validated,
+            )
+        )
 
     items.sort(key=lambda item: item.cursor)
     if before:
@@ -134,7 +149,7 @@ def thread_detail(
         active_task_context=public_task(values.get("active_task_context")),
         active_search=public_search(values.get("active_search")),
         pending_approval=ApprovalDetail.model_validate(pending) if pending else None,
-        pending_interrupt=pending_interrupt(snapshot),
+        pending_interrupt=next(iter(screen.interrupts.values()), None),
         timeline=page,
         has_more=more,
         next_before=page[0].cursor if more else None,

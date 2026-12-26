@@ -17,8 +17,8 @@ from support import HashEmbeddings, auth_headers
 from campusbridge_agent.clients.generated.models.user_view_role import UserViewRole
 from campusbridge_agent.errors import AgentError, AgentErrorCode
 from campusbridge_agent.memory.long_term import (
+    LongTermMemoryEntry,
     MemoryService,
-    MemoryStagingStore,
     MemoryWrite,
     ProfilePatch,
     user_namespace,
@@ -47,13 +47,17 @@ def proposed(text, source="USER_DECLARED"):
     }
 
 
+def proposal(text):
+    return LongTermMemoryEntry.model_validate(proposed(text)["content"])
+
+
 async def test_main_model_alone_can_reuse_correct_and_forget_memories(settings, actor):
     model = ScriptedModel()
     app = app_with_model(settings, model, BusinessStub())
     alice, bob = auth_headers(actor.user_id), auth_headers(actor.user_id + 1)
     async with app.router.lifespan_context(app), http_client(app) as client:
         services = app.state.services
-        assert services.database.index is None and services.memories.model is None
+        assert services.database.index is None and services.memories.manager is None
         services.memories.schedule(actor, "周三下午通常方便")
         assert not services.memories._tasks and not model.calls
         content = "我喜欢在图书馆取件"
@@ -137,13 +141,11 @@ async def test_stale_tool_edits_and_background_updates_cannot_override_manual_ch
     assert len({item.memory_id for item in saved}) == 1
     key = saved[0].memory_id
     namespace = user_namespace(actor.user_id, "memories")
-    staged = MemoryStagingStore(memory.store, namespace)
-    staged.seen[key] = (await memory.store.aget(namespace, key)).updated_at
-    staged.changes[key] = proposed("周一可以接单")
-    staged.changes[str(uuid4())] = proposed(first.content)
+    seen = await memory.store.asearch(namespace)
+    changes = {key: proposal("周一可以接单"), str(uuid4()): proposal(first.content)}
     second = MemoryWrite(content="周三可以接单")
     changed = await memory.save(actor, second, UUID(key), expected_content=first.content)
-    await memory.commit_extraction(staged)
+    await memory.commit_extraction(actor.user_id, changes, seen)
     assert await memory.find(actor, "") == [changed]
 
     with pytest.raises(AgentError) as edit:
@@ -152,12 +154,12 @@ async def test_stale_tool_edits_and_background_updates_cannot_override_manual_ch
         await memory.delete(actor, UUID(key), expected_content=first.content)
     assert edit.value.code == delete.value.code == AgentErrorCode.BUSINESS_CONFLICT
 
-    staged.seen[key] = (await memory.store.aget(namespace, key)).updated_at
-    staged.changes = {key: proposed("周四接单"), str(uuid4()): proposed(second.content)}
-    await memory.commit_extraction(staged)
+    seen = await memory.store.asearch(namespace)
+    changes = {key: proposal("周四接单"), str(uuid4()): proposal(second.content)}
+    await memory.commit_extraction(actor.user_id, changes, seen)
     assert await memory.find(actor, "什么时候有空") == [changed]
     assert await memory.delete(actor, UUID(key), expected_content=second.content)
-    await memory.commit_extraction(staged)
+    await memory.commit_extraction(actor.user_id, changes, seen)
     assert await memory.find(actor, "") == []
 
 
@@ -220,13 +222,12 @@ async def test_an_edit_invalidates_unfinished_extraction_even_under_a_new_id(
     memory = MemoryService(app.state.services.database.store, ScriptedModel())
     original = await memory.save(actor, MemoryWrite(content="我平时会去图书馆"))
 
-    async def slow_extraction(*args, staged, **kwargs):
+    async def slow_extraction(*args, **kwargs):
         started.set()
         await release.wait()
-        staged.changes[str(uuid4())] = proposed(original.content)
-        await memory.commit_extraction(staged)
+        return [(str(uuid4()), proposal(original.content))]
 
-    monkeypatch.setattr(memory, "extract", slow_extraction)
+    monkeypatch.setattr(memory.manager, "ainvoke", slow_extraction)
     memory.schedule(actor, original.content)
     try:
         async with asyncio.timeout(3):
@@ -256,3 +257,26 @@ async def test_recall_filters_legacy_data_but_tools_can_detect_duplicate_ids(app
     assert recalled["memories"] == [{"content": content, "source": "USER_DECLARED"}]
     assert len(await memory.find(actor, content)) == 2
     assert len((await memory.list(actor, 1, 10)).items) == 2
+
+
+async def test_mixed_web_and_flat_records_keep_ids_dates_and_edited_vector(app, actor):
+    memory = app.state.services.memories
+    ns = user_namespace(actor.user_id, "memories")
+    key = str(uuid4())
+    legacy = proposed("我喜欢在图书馆取件")
+    legacy["content"].update(created_at="2024-06-02T10:00:00Z", updated_at="2024-06-03T10:00:00Z")
+    legacy["manual"] = True
+    await memory.store.aput(ns, key, legacy, index=["content.content"])
+    await memory.commit_extraction(
+        actor.user_id,
+        {str(uuid4()): proposal("偏好在图书馆取件。"), str(uuid4()): proposal("周末有空")},
+    )
+    assert len((await memory.list(actor, 1, 10)).items) == 2
+    (old,) = await memory.find(actor, "图书馆取件", 1)
+    assert old.memory_id == key and old.created_at.year == 2024
+    edited = await memory.save(actor, MemoryWrite(content="晚饭后在操场打球"), UUID(key))
+    assert edited.created_at == old.created_at
+    assert await memory.find(actor, edited.content, 1) == [edited]
+    assert all(row.memory_id != key for row in await memory.find(actor, old.content))
+    assert await memory.delete(actor, UUID(key), expected_content=edited.content)
+    assert len((await memory.list(actor, 1, 10)).items) == 1

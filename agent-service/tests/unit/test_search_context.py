@@ -4,6 +4,9 @@ import pytest
 from pydantic import ValidationError
 
 from campusbridge_agent.clients.business_api import BusinessApi
+from campusbridge_agent.clients.generated.models.task_list_item_view import TaskListItemView
+from campusbridge_agent.clients.views import TaskBrief
+from campusbridge_agent.harness.state import public_search
 from campusbridge_agent.tools.community import PostFilters
 from campusbridge_agent.tools.registry import ToolRegistry
 from campusbridge_agent.tools.search_context import (
@@ -12,6 +15,7 @@ from campusbridge_agent.tools.search_context import (
     select_search_item,
 )
 from campusbridge_agent.tools.tasks import OpenTaskFilters
+from campusbridge_agent.ui.operations import Operations
 
 
 @pytest.fixture
@@ -69,6 +73,51 @@ def test_checkpoint_contains_only_ordered_ids_and_query_metadata(runtime):
     assert select_search_item(selected, "post", 99)["active_search"] == original
     data["items"][0].pop("id")
     assert saved() is None
+
+
+def test_web_task_card_and_search_controls_share_only_the_typed_public_result(runtime):
+    row = TaskListItemView.from_dict(
+        {
+            "id": 69,
+            "title": "代取包裹",
+            "campus": "主校区",
+            "rewardAmount": 8,
+            "termsVersion": 3,
+            "routeHint": "仅任务双方可见",
+            "internalNote": "不应返回",
+        }
+    )
+    update = search_result(
+        runtime,
+        {"items": [TaskBrief.project(row)], "page": 1, "size": 1, "total": 2, "hasMore": True},
+        tool="search_open_tasks",
+        filters=OpenTaskFilters(keyword="取包裹"),
+        page=1,
+        size=1,
+    ).update
+    surface_id = update["messages"][0].response_metadata["surfaceId"]
+    assert surface_id.startswith("record_")
+    operations = update["ui_surfaces"][surface_id]
+    Operations.validate_python(operations)
+    (card,) = operations[-1]["updateDataModel"]["value"]["items"]
+    assert card == {
+        "id": 69,
+        "title": "代取包裹",
+        "campus": "主校区",
+        "rewardAmount": 8,
+        "termsVersion": 3,
+    }
+    assert "仅任务双方可见" not in str(update) and "不应返回" not in str(update)
+    search = update["active_search"]
+    assert search["item_ids"] == [card["id"]]
+    assert public_search(search).model_dump(by_alias=True) == {
+        "tool": "search_open_tasks",
+        "page": 1,
+        "count": 1,
+        "hasMore": True,
+        "canPaginate": True,
+        "selectedPosition": None,
+    }
 
 
 @pytest.mark.parametrize(

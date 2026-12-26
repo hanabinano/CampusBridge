@@ -95,6 +95,6 @@ CAMPUSBRIDGE_WEB_URL=http://127.0.0.1:5173 npm run test:assistant:live
 
 - [通信层](../../frontend/src/api/webAgent.ts)复用现有登录和续期，使用 AG-UI 客户端订阅 POST 事件流。每轮只发一项输入，不自动重放流式请求。
 - [会话编排](../../frontend/src/views/assistant/useAssistant.ts)处理路由、历史翻页、取消和异常恢复。流式输出是暂显内容，最终以服务端时间线为准。
-- [卡片解析](../../frontend/src/views/assistant/surface.ts)和[业务卡片](../../frontend/src/views/assistant/BusinessCard.vue)只渲染已登记组件。服务端[目录](../../agent-service/src/campusbridge_agent/ui/campus_catalog.json)变化时，同步前端同名 JSON。单元测试检查一致性。Markdown 的 HTML、外部链接和远程图片不会直接执行或加载。
+- [卡片解析](../../frontend/src/views/assistant/surface.ts)和[业务卡片](../../frontend/src/views/assistant/BusinessCard.vue)只渲染已登记组件。修改服务端组件模型后，在仓库根目录运行 `(cd agent-service && uv run --locked python scripts/generate_ui_catalog.py)`，同时生成前后端组件目录。单元测试检查两份目录是否一致。Markdown 的 HTML、外部链接和远程图片不会直接执行或加载。
 - [审批面板](../../frontend/src/views/assistant/ApprovalPanel.vue)只处理最新的服务端审批。网页只回传确认或拒绝，实际业务写入由 Agent 和 Java 服务完成。审批失效或断流后先重新读取状态。
 - 视觉调整集中在 [AssistantView.vue](../../frontend/src/views/assistant/AssistantView.vue) 和 [assistant.css](../../frontend/src/views/assistant/assistant.css)。找任务、草稿和履约详情复用现有站内路由。

@@ -3,6 +3,7 @@ from typing import Annotated, Literal, NotRequired
 from langchain.agents import AgentState
 from langchain.tools import ToolRuntime
 from langchain_core.messages import AIMessage
+from pydantic import ValidationError
 from typing_extensions import TypedDict
 
 from campusbridge_agent.clients.generated.models.task_detail_view_my_role import (
@@ -11,7 +12,7 @@ from campusbridge_agent.clients.generated.models.task_detail_view_my_role import
 from campusbridge_agent.errors import AgentErrorCode, BusinessApiError
 from campusbridge_agent.runtime import AgentRuntimeContext
 from campusbridge_agent.schemas import (
-    ApprovalParams,
+    ApprovalReference,
     Page,
     PendingApproval,
     PositiveId,
@@ -74,22 +75,16 @@ class ToolState(AgentState, ToolUpdates):
 BusinessRuntime = ToolRuntime[AgentRuntimeContext, ToolState]
 
 
-def approved_params(runtime: BusinessRuntime) -> ApprovalParams:
+def approved_reference[T: ApprovalReference](runtime: BusinessRuntime, model: type[T]) -> T:
     approval = runtime.state.get("pending_approval")
     assert approval is not None
-    return approval["locked_params"]
+    try:
+        return model.model_validate(approval["locked_params"])
+    except ValidationError as exc:
+        raise BusinessApiError(AgentErrorCode.APPROVAL_STALE, "审批引用无效，请重新确认") from exc
 
 
-def locked_reference(
-    params: ApprovalParams, key: Literal["draftId", "termsVersion", "proofId"]
-) -> int:
-    value = params.get(key)
-    if type(value) is not int:
-        raise BusinessApiError(AgentErrorCode.APPROVAL_STALE, "审批引用无效，请重新确认")
-    return value
-
-
-def reference_updates(refs: ThreadReferences) -> ToolUpdates:
+def reference_updates(refs: ThreadReferences, *, from_native: bool = False) -> ToolUpdates:
     updates: ToolUpdates = {}
     if refs.draft_id:
         updates["active_draft_id"] = refs.draft_id
@@ -100,7 +95,8 @@ def reference_updates(refs: ThreadReferences) -> ToolUpdates:
             task["terms_version"] = refs.terms_version
         if refs.proof_id:
             task["proof_id"] = refs.proof_id
-            task["native_proof_id"] = refs.proof_id
+            if from_native:
+                task["native_proof_id"] = refs.proof_id
         updates["active_task_context"] = task
     return updates
 

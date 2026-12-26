@@ -125,7 +125,7 @@ async def test_exact_query_replay_and_live_detail_by_displayed_position(
 async def test_no_cross_thread_or_ambiguous_parallel_results(agent):
     client, model, stub = agent
     thread = await create_thread(client)
-    stub.routes["GET", "/tasks"] = {"items": [{"id": 69}], "page": 1, "size": 5, "total": 1}
+    stub.routes["GET", "/tasks"] = {"items": [stub.task], "page": 1, "size": 5, "total": 1}
     stub.routes["GET", "/posts"] = {
         "items": [{"id": 72, "tags": []}],
         "page": 1,
@@ -199,7 +199,7 @@ async def test_bad_positions_and_revoked_access_never_fall_back_to_cached_rows(a
 async def test_failed_replacement_search_clears_old_ordinals(agent, name, args, code):
     client, model, stub = agent
     thread = await create_thread(client)
-    stub.routes["GET", "/tasks"] = {"items": [{"id": 69}], "page": 1, "size": 5, "total": 1}
+    stub.routes["GET", "/tasks"] = {"items": [stub.task], "page": 1, "size": 5, "total": 1}
     stub.routes["GET", "/posts"] = httpx2.Response(403, json={"message": "已无权查看"})
     model.enqueue(tool_call("search_open_tasks", {}, "old"))
     await run(client, thread, "看看大厅")
@@ -215,7 +215,7 @@ async def test_failed_replacement_search_clears_old_ordinals(agent, name, args, 
 async def test_continuation_can_retry_and_a_selection_is_not_approval(agent):
     client, model, stub = agent
     thread = await create_thread(client)
-    stub.routes["GET", "/tasks"] = {"items": [{"id": 69}], "page": 1, "size": 1, "total": 2}
+    stub.routes["GET", "/tasks"] = {"items": [stub.task], "page": 1, "size": 1, "total": 2}
     stub.task.update(requesterId=222)
     model.enqueue(tool_call("search_open_tasks", {"size": 1}, "start"))
     await run(client, thread, "只看一条")
@@ -251,7 +251,7 @@ async def test_search_authentication_error_still_reaches_client(agent):
 async def test_private_query_allows_only_verified_detail_not_broader_pagination(agent):
     client, model, stub = agent
     thread = await create_thread(client)
-    stub.routes["GET", "/tasks"] = {"items": [{"id": 69}], "page": 1, "size": 1, "total": 3}
+    stub.routes["GET", "/tasks"] = {"items": [stub.task], "page": 1, "size": 1, "total": 3}
     model.enqueue(tool_call("search_open_tasks", {"keyword": "查找学号", "size": 1}, "private"))
     await run(client, thread, "查找学号相关任务")
     model.enqueue(tool_call("continue_search", {"action": "next"}, "no-replay"))

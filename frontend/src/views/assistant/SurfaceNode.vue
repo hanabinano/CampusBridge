@@ -16,9 +16,20 @@ const fields = computed(() => Object.fromEntries(
 const editKey = computed(() => binding(node.value.props.value) ?? node.value.id)
 const value = computed(() => props.edits.has(editKey.value) ? props.edits.get(editKey.value) : fields.value.value)
 const choices = computed(() => Array.isArray(fields.value.options) ? fields.value.options.map(option => {
-  const key = object(option) ? text(option.value ?? option.id ?? option.label) : text(option)
-  return { key, title: object(option) ? text(option.label ?? option.title) || key : key }
+  const key = object(option) ? option.value ?? option.id ?? option.label : option
+  return { key, title: object(option) ? text(option.label ?? option.title) || text(key) : text(key) }
 }) : [])
+// The A2UI ChoicePicker stores a list, even when the select allows one choice.
+const multiple = computed(() => fields.value.variant === 'multipleSelection' || fields.value.variant === 'multiple')
+const selection = computed({
+  get() {
+    const selected = Array.isArray(value.value) ? value.value : []
+    return multiple.value ? selected : selected[0] ?? ''
+  },
+  set(selected: unknown) {
+    emit('edit', editKey.value, Array.isArray(selected) ? selected : selected === '' ? [] : [selected])
+  }
+})
 function edit(event: Event) {
   const field = event.target as HTMLInputElement
   emit('edit', editKey.value, field.type === 'checkbox' ? field.checked : field.type === 'range' ? field.valueAsNumber : field.value)
@@ -55,9 +66,9 @@ const dateType = computed(() => fields.value.enableDate === false ? 'time' : fie
   <label v-else-if="['TextField', 'CheckBox', 'ChoicePicker', 'DateTimeInput', 'Slider'].includes(node.name)">
     <span>{{ text(fields.label) || '补充信息' }}</span>
     <input v-if="node.name === 'CheckBox'" type="checkbox" :checked="value === true" :disabled="disabled" @change="edit">
-    <select v-else-if="node.name === 'ChoicePicker'" :disabled="disabled" :value="text(value)" @change="edit">
-      <option value="">请选择</option>
-      <option v-for="option in choices" :key="option.key" :value="option.key">{{ option.title }}</option>
+    <select v-else-if="node.name === 'ChoicePicker'" v-model="selection" :multiple="multiple" :disabled="disabled">
+      <option v-if="!multiple" value="">请选择</option>
+      <option v-for="(option, index) in choices" :key="index" :value="option.key">{{ option.title }}</option>
     </select>
     <input v-else-if="node.name === 'Slider'" type="range" :min="text(fields.min)" :max="text(fields.max)" :step="text(fields.step)"
       :disabled="disabled" :value="text(value)" @input="edit">

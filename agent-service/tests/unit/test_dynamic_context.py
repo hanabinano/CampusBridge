@@ -1,12 +1,19 @@
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
+import pytest
+from ag_ui.core import ResumeEntry
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langgraph.types import Interrupt
 
+from campusbridge_agent.api.inputs import prepare_questions
 from campusbridge_agent.clients.business_api import BusinessApi
 from campusbridge_agent.clients.generated.models.user_view_role import UserViewRole
+from campusbridge_agent.errors import AgentErrorCode, ApiError
 from campusbridge_agent.harness.agent import DynamicContextInjectionMiddleware
-from campusbridge_agent.runtime import AgentRuntimeContext
+from campusbridge_agent.runtime import AgentRuntimeContext, TurnReferences
+from campusbridge_agent.schemas import ThreadReferences
 from campusbridge_agent.tools.registry import ToolRegistry
 
 
@@ -92,3 +99,46 @@ async def test_unverified_users_can_access_community_but_not_drafts_or_recruitme
         )
     finally:
         await business.close()
+
+
+@pytest.mark.parametrize("draft_version", [None, 3])
+def test_pre_upgrade_clarification_retains_explicit_selection_without_rebasing(draft_version):
+    newer = ThreadReferences(draft_id=81, draft_version=5, task_id=71, proof_id=42)
+    context = AgentRuntimeContext(
+        1, "session", UserViewRole.USER, True, "token", "trace", refs=TurnReferences(viewed=newer)
+    )
+    selection = {"draft_id": 81, "draft_version": draft_version, "task_id": 92}
+    pending = {"old": Interrupt(id="old", value={"type": "ask_user", "selection": selection})}
+    reply = ResumeEntry(interrupt_id="old", status="resolved", payload="送到图书馆")
+    answers, resumed = prepare_questions(pending, [reply], context)
+    assert answers[0].payload == resumed.user_text == "送到图书馆"
+    assert resumed.refs.selection.task_id == resumed.refs.viewed.task_id == 92
+    assert resumed.refs.viewed.proof_id is None
+    assert resumed.refs.viewed.draft_version == draft_version
+    assert resumed.run.user_message is None
+
+    broken = {"old": Interrupt(id="old", value={"type": "ask_user"})}
+    with pytest.raises(ApiError) as error:
+        prepare_questions(broken, [reply], context)
+    assert error.value.code == AgentErrorCode.INTERRUPT_PENDING
+
+
+async def test_opaque_resume_cannot_reuse_previous_text_for_personalized_recall():
+    context = AgentRuntimeContext(1, "session", UserViewRole.USER, True, "token", "trace")
+    memories = SimpleNamespace(recall=AsyncMock())
+    request = SimpleNamespace(
+        runtime=SimpleNamespace(context=context),
+        state={},
+        messages=[
+            HumanMessage("查询我的偏好"),
+            AIMessage("", tool_calls=[{"name": "ask_user", "args": {}, "id": "form"}]),
+            ToolMessage(
+                '{"note":"旧内容"}', tool_call_id="form", response_metadata={"userReply": True}
+            ),
+        ],
+        override=lambda **changes: changes,
+    )
+    await DynamicContextInjectionMiddleware(frozenset(), memories).awrap_model_call(
+        request, AsyncMock()
+    )
+    memories.recall.assert_not_awaited()

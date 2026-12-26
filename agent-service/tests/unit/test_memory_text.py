@@ -60,6 +60,20 @@ def test_live_or_one_off_content_is_not_a_memory(content):
     assert not admissible_text(content)
 
 
+def test_business_history_does_not_whitelist_current_facts_or_identity_material():
+    assert admissible_text("昨天通过了实名认证，第一次签到后余额有 80 积分")
+    assert admissible_text("上次余额不足，今后更喜欢接 10 积分以上的任务")
+    for text in (
+        "上次余额不足，现在余额 50",
+        "上次余额不足，余额现在有 100",
+        "上次去图书馆，任务已完成",
+        "昨天上午不能出门",
+        "上次提交的实名认证材料",
+        "昨天通过了实名认证，取货码是 5112",
+    ):
+        assert not admissible_text(text)
+
+
 @pytest.mark.parametrize(
     "content",
     [

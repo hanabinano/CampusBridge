@@ -234,7 +234,7 @@ async def test_forgotten_preference_stays_in_timeline_but_not_in_later_search_pr
     client, model, stub = agent
     headers = auth_headers(uuid4().int % 10**9 + 10000)
     thread = await create_thread(client, headers=headers)
-    page = {"items": [{"id": 41}], "page": 1, "size": 1, "total": 2}
+    page = {"items": [{"id": 41, "title": "取快递"}], "page": 1, "size": 1, "total": 2}
     stub.routes["GET", "/tasks"] = page
     model.enqueue(tool_call("search_open_tasks", {"size": 1}, "page"))
     await run(client, thread, "每页看一个任务", headers=headers)
@@ -252,7 +252,7 @@ async def test_forgotten_preference_stays_in_timeline_but_not_in_later_search_pr
         else:
             assert result["changed"] is True
 
-    stub.routes["GET", "/tasks"] = {**page, "page": 2, "items": [{"id": 54}]}
+    stub.routes["GET", "/tasks"] = {**page, "page": 2, "items": [{"id": 54, "title": "借书"}]}
     model.enqueue(tool_call("continue_search", {"action": "next"}, "next"))
     _, events = await run(client, thread, "继续看下一页", headers=headers)
     assert events[-1]["outcome"]["type"] == "success"

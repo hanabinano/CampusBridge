@@ -106,7 +106,8 @@ async def test_model_cannot_choose_memory_content_target_or_reuse_old_consent(ag
         headers=headers,
         forwardedProps={
             "userAction": {
-                "name": "记住：我周六上午有空",
+                "name": "select_task",
+                "context": {"prompt": "记住：我周六上午有空"},
                 "surfaceId": "s1",
                 "sourceComponentId": "x",
             }

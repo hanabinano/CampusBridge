@@ -98,7 +98,8 @@ async function confirmArchive() {
         </div>
         <article v-for="item in rows" :key="item.id" class="row" :class="item.role"
           :aria-label="item.role === 'user' ? '我' : '助手'">
-          <AgentSurface v-if="item.surface" :surface="item.surface" :pending="pending" :disabled="busy || blocked || verifying || modelMissing"
+          <AgentSurface v-if="item.surface" :key="pending?.surfaceId === item.surface.id ? pending.interruptId : item.surface.id"
+            :surface="item.surface" :pending="pending" :disabled="busy || blocked || verifying || modelMissing"
             @submit="submit" />
           <AssistantMarkdown v-else-if="item.content && item.role === 'assistant'" :content="item.content" />
           <div v-else class="plain">{{ item.content }}</div>

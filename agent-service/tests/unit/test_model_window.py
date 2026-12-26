@@ -39,7 +39,7 @@ class RecordingSummaryModel(BaseChatModel):
         return ChatResult(generations=[ChatGeneration(message=AIMessage(content=content))])
 
 
-def _runtime() -> Any:
+def _runtime(user_text: str | None = None) -> Any:
     return SimpleNamespace(
         context=AgentRuntimeContext(
             101,
@@ -48,6 +48,7 @@ def _runtime() -> Any:
             True,
             "secret-token-value",
             "trace-1",
+            user_text=user_text,
         )
     )
 
@@ -327,7 +328,10 @@ async def test_dynamic_recall_quotes_leave_only_offsets_for_future_model_views()
     middleware = DynamicContextInjectionMiddleware(frozenset(), SimpleNamespace(recall=recall))
     latest = HumanMessage("我一般怎么安排任务")
     request = SimpleNamespace(
-        runtime=_runtime(), state={}, messages=[latest], override=lambda **changes: changes
+        runtime=_runtime(latest.text),
+        state={},
+        messages=[latest],
+        override=lambda **changes: changes,
     )
     answer = AIMessage(
         content=[
@@ -356,6 +360,24 @@ async def test_dynamic_recall_quotes_leave_only_offsets_for_future_model_views()
         assert old not in text and preference not in text and "图书馆学习" not in text
         assert latest.text in text and "可先看任务 65" in text
     assert old in history[1].text and preference in history[1].text
+
+
+def test_summary_accepts_free_text_without_exporting_structured_form_fields():
+    messages = [
+        HumanMessage("补充地点"),
+        AIMessage(
+            "",
+            tool_calls=[
+                {"name": "ask_user", "args": {}, "id": "place"},
+                {"name": "ask_user", "args": {}, "id": "other"},
+            ],
+        ),
+        ToolMessage('"图书馆东门"', tool_call_id="place", response_metadata={"userReply": True}),
+        ToolMessage('{"code":"1234"}', tool_call_id="other", response_metadata={"userReply": True}),
+    ]
+    summary = _format_for_summary(messages, "")
+    assert "图书馆东门" in summary and "1234" not in summary
+    assert messages[-1].text == '{"code":"1234"}'
 
 
 async def test_summary_keeps_task_references_without_old_preferences_or_private_content():

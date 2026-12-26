@@ -1,7 +1,7 @@
 from scripted import PREFIX, approval, create_thread, run, task_fields, tool_call
 from support import auth_headers
 
-from campusbridge_agent.ui.catalog import Operations
+from campusbridge_agent.ui.operations import Operations
 
 
 def record(events, component):
@@ -113,3 +113,45 @@ async def test_comparison_and_tracker_show_only_task_scoped_records(agent):
     ops, progress = record(events, "FulfillmentTracker")
     assert progress["taskId"] == 69 and progress["status"] == "IN_PROGRESS"
     assert "只在任务详情显示" not in str(ops)
+
+
+async def test_legacy_card_cannot_hide_other_messages_or_change_the_checkpoint(app):
+    """Old catalogs accepted free text for status. New cards must use business enums."""
+    from copy import deepcopy
+
+    import pytest
+    from langchain_core.messages import HumanMessage, ToolMessage
+    from scripted import http_client, thread_detail
+
+    from campusbridge_agent.harness.state import graph_config
+    from campusbridge_agent.ui.operations import surface_operations
+
+    graph = app.state.services.graph
+    async with http_client(app) as client:
+        thread = await create_thread(client)
+        config = graph_config(thread)
+        root = {"id": "root", "component": "TaskCard", "taskId": 7, "title": "图书归还"}
+        valid = surface_operations("record_valid", [root], {})
+        old = surface_operations("record_old", [root], {})
+        old[1]["updateComponents"]["components"][0]["status"] = "已结束"
+        with pytest.raises(ValueError):
+            surface_operations("record_new", [{**root, "status": "已结束"}], {})
+        surfaces = {"record_old": old, "record_valid": valid}
+        previous = deepcopy(surfaces)
+        messages = [
+            HumanMessage("列出借书任务", id="question"),
+            *[
+                ToolMessage("{}", id=key, tool_call_id=key, response_metadata={"surfaceId": key})
+                for key in surfaces
+            ],
+        ]
+        await graph.aupdate_state(
+            config, {"messages": messages, "ui_surfaces": surfaces}, as_node="__start__"
+        )
+        state = await thread_detail(client, thread)
+        first, fallback, current = state["timeline"]
+        assert first["content"] == "列出借书任务"
+        assert fallback["itemId"] == "surface:record_old"
+        assert fallback["kind"] == "message" and "卡片" in fallback["content"]
+        assert current["operations"] == valid
+        assert (await graph.aget_state(config)).values["ui_surfaces"] == previous

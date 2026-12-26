@@ -102,7 +102,7 @@ async def test_notification_opens_only_the_live_reply_on_its_page(
 async def test_unavailable_cross_post_or_moved_reply_never_uses_other_rows_or_erases_search(agent):
     client, model, stub = agent
     thread = await create_thread(client)
-    stub.routes["GET", "/tasks"] = {"items": [{"id": 69}], "page": 1, "size": 5, "total": 1}
+    stub.routes["GET", "/tasks"] = {"items": [stub.task], "page": 1, "size": 5, "total": 1}
     model.enqueue(tool_call("search_open_tasks", {}, "tasks"))
     await run(client, thread, "看任务")
     lookup = ("GET", "/posts/73/replies/22/location")

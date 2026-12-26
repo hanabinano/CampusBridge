@@ -32,22 +32,19 @@ async def produce_events(
         config={"callbacks": callbacks},
         internal_user_action=run.internal_user_action,
     )
-    content = (
-        input.messages[-1].content if input.messages and not run.internal_user_action else None
-    )
-    message = content if isinstance(content, str) else None
-    context.run.user_message = message
+    message = context.user_text
+    # Clarification text can inform recall and the preview, but a resumed tool or a
+    # generated UI action must never supply a new command to edit long-term memory.
+    context.run.user_message = message if input.messages and not run.internal_user_action else None
 
     try:
         with tracing_context(enabled=False):
             async for event in agent.events(input, run.snapshot):
                 await outgoing.send(encoder.encode(event))
                 if (
-                    message is not None
+                    message
                     and not context.run.memory_changed
                     and isinstance(event, RunFinishedEvent)
-                    and event.outcome
-                    and event.outcome.type == "success"
                 ):
                     services.memories.schedule(context, message)
     except asyncio.CancelledError:

@@ -17,13 +17,16 @@ from campusbridge_agent.clients.business_api import BusinessApiError, or_else
 from campusbridge_agent.clients.generated.types import Unset
 from campusbridge_agent.errors import AgentErrorCode
 from campusbridge_agent.runtime import AgentRuntimeContext
-from campusbridge_agent.schemas import ApprovalParams, JsonObject
+from campusbridge_agent.schemas import ApprovalReference, JsonObject
 from campusbridge_agent.tools.state import (
     BusinessRuntime,
     ToolState,
     ToolUpdates,
 )
-from campusbridge_agent.ui.catalog import CATALOG, surface_operations
+from campusbridge_agent.ui.catalog import client_catalog
+from campusbridge_agent.ui.operations import surface_operations
+
+COMPONENTS = client_catalog()["components"]
 
 PRIVATE_KEYS = {
     "email",
@@ -132,9 +135,11 @@ def tool_result(
         return Command(update={**updates, "messages": [message]})
 
     name, values = card
-    schema = CATALOG["components"][name]
-    fields = {key: clipped(values[key]) for key in schema["properties"] if key in values}
-    if any(fields.get(key) is None for key in schema["required"]):
+    schema = COMPONENTS[name]
+    fields = {
+        key: clipped(values[key]) for key in schema["properties"] if values.get(key) is not None
+    }
+    if any(key not in fields for key in schema.get("required", ())):
         return Command(update={**updates, "messages": [message]})
     surface_id = f"record_{uuid4().hex}"
     root: ToolData = {"id": "root", "component": name}
@@ -150,8 +155,14 @@ def tool_result(
 @dataclass(frozen=True)
 class PreparedWrite:
     action_title: str
-    locked_params: ApprovalParams
+    details: JsonObject
     risk_summary: str
+    reference: ApprovalReference | None = None
+
+    def locked_params(self) -> JsonObject:
+        if self.reference is None:
+            return self.details
+        return self.details | self.reference.payload()
 
 
 type Preflight = Callable[
@@ -160,7 +171,7 @@ type Preflight = Callable[
 
 
 type RestoreApproval = Callable[
-    [AgentRuntimeContext, ApprovalParams], Awaitable[AgentRuntimeContext | None]
+    [AgentRuntimeContext, JsonObject], Awaitable[AgentRuntimeContext | None]
 ]
 
 
@@ -203,7 +214,7 @@ def invalid(message: str) -> BusinessApiError:
 
 
 def check_selected_task(context: AgentRuntimeContext, task_id: int | None) -> None:
-    if task_id is not None and context.selection.task_id not in (None, task_id):
+    if task_id is not None and context.refs.selection.task_id not in (None, task_id):
         raise invalid("请按用户选中的任务操作")
 
 

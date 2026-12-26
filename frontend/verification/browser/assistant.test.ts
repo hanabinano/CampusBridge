@@ -264,3 +264,39 @@ browserTest('手机上管理记忆，限制输入长度、保留失败内容、�
   assert.equal(state.creates.length, 0)
   state.verify()
 })
+
+browserTest('连续表单复用同一张卡片时按中断编号清空旧选择，保留选项类型', async page => {
+  const picker = (interruptId: string, label: string, selected: number[], multiple = false): Thread => ({
+    ...base, pendingInterrupt: { ...question, message: label, interruptId },
+    timeline: [surface('place', {
+      component: 'ChoicePicker', label, value: { path: '/places' },
+      options: [{ value: 1, label: '图书馆' }, { value: 2, label: '体育馆' }],
+      variant: multiple ? 'multipleSelection' : 'mutuallyExclusive'
+    }, { places: selected })]
+  })
+  const state = await mock(page, picker('pick1', '取件地点', [1]), [
+    picker('pick2', '送达地点', []), picker('pick3', '经过地点', [2], true), complete
+  ])
+  await page.goto(path)
+  const choose = page.getByRole('combobox', { name: '取件地点' })
+  assert.equal(await choose.inputValue(), '1')
+  await choose.selectOption('2')
+  await button(page, '提交补充信息').click()
+  const next = page.getByRole('combobox', { name: '送达地点' })
+  assert.equal(await next.inputValue(), '')
+  await button(page, '提交补充信息').click()
+  await page.getByText('请填写要补充的信息').waitFor()
+  assert.equal(state.turns.length, 1)
+  await next.selectOption('1')
+  await button(page, '提交补充信息').click()
+  const multiple = page.getByRole('listbox', { name: '经过地点' })
+  await multiple.selectOption(['1', '2'])
+  await button(page, '提交补充信息').click()
+  await page.getByText('本次操作已处理').waitFor()
+  assert.deepEqual(state.turns.map(turn => turn.resume), [
+    [{ interruptId: 'pick1', status: 'resolved', payload: { places: [2] } }],
+    [{ interruptId: 'pick2', status: 'resolved', payload: { places: [1] } }],
+    [{ interruptId: 'pick3', status: 'resolved', payload: { places: [1, 2] } }]
+  ])
+  state.verify()
+})

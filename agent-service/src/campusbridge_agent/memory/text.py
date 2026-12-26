@@ -47,6 +47,14 @@ _MANAGEMENT = re.compile(
     r"记住|记一下|记下|记到长期记忆|(?:把|将).{0,8}记忆|forget\b|remember\b"
 )
 _BOUNDARY = re.compile(r"(?<=[，。；！？,;!?\n])")
+_PAST = re.compile(
+    r"上次|那次|以前|此前|之前|曾经|过去|当时|昨天|前天|上周|上个月|去年|第一次|首次"
+)
+_BUSINESS = re.compile(r"余额|积分|信用|认证|签到|任务|草稿|履约|申请|争议|合作记录|通知")
+_CURRENT = re.compile(
+    r"现在|当前|目前|今天|今日|明天|后天|这次|刚才|本次|今晚|今早|这单|这周|本周|下周"
+)
+_VERIFICATION_EVENT = re.compile(r"(?:通过|完成)(?:了)?实名认证(?=$|[，,。；;！？!?]|之后|后)")
 
 
 def _normalized(value: str) -> str:
@@ -55,6 +63,9 @@ def _normalized(value: str) -> str:
 
 def private_text(value: str, bearer: str = "") -> bool:
     compact = "".join(_normalized(strip_credentials(value, bearer)).split())
+    # The fact a check once succeeded does not require keeping anyone's identity data.
+    if _PAST.search(compact):
+        compact = _VERIFICATION_EVENT.sub("完成认证", compact)
     return _PRIVATE.search(compact) is not None
 
 
@@ -72,12 +83,16 @@ def redact_memory_input(text: str, bearer: str = "") -> str:
 
 
 def admissible_text(value: str, bearer: str = "") -> bool:
-    return (
-        bool(re.search(r"[^\W_]", value))
-        and not private_text(value, bearer)
-        and not unsafe_instruction(value)
-        and not _TRANSIENT.search("".join(_normalized(value).split()))
-    )
+    if not re.search(r"[^\W_]", value) or private_text(value, bearer) or unsafe_instruction(value):
+        return False
+    # A past balance is context, never the current balance. One historical qualifier
+    # must not exempt a separate live statement or a one-off request.
+    for clause in _BOUNDARY.split("".join(_normalized(value).split())):
+        if _TRANSIENT.search(clause) and (
+            _CURRENT.search(clause) or not _PAST.search(clause) or not _BUSINESS.search(clause)
+        ):
+            return False
+    return True
 
 
 def manages_memory(text: str) -> bool:

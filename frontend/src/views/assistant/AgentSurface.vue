@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, ref, shallowReactive } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Input, Pending } from '@/api/webAgent'
 import SurfaceNode from './SurfaceNode.vue'
@@ -7,7 +7,8 @@ import { buttonInput, formValues, object, positive, resolve, type Node, type Sur
 
 const props = defineProps<{ surface: Surface; pending?: Pending | null; disabled: boolean }>()
 const emit = defineEmits<{ submit: [input: Input] }>()
-const edits = reactive(new Map<string, unknown>())
+// The stream client clones the payload. Keep selected arrays as plain JSON, not Vue proxies.
+const edits = shallowReactive(new Map<string, unknown>())
 const error = ref('')
 const router = useRouter()
 const question = computed(() => props.pending?.reason === 'ask_user' && props.pending.surfaceId === props.surface.id)
@@ -18,7 +19,7 @@ const submitForm = computed(() => question.value && Object.keys(formValues(props
 function answer() {
   if (disabled.value || !props.pending || !question.value) return
   const payload = formValues(props.surface, edits)
-  if (Object.values(payload).every(value => typeof value === 'string' && !value.trim())) {
+  if (Object.values(payload).every(value => Array.isArray(value) ? !value.length : typeof value === 'string' && !value.trim())) {
     error.value = '请填写要补充的信息'
     return
   }

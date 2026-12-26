@@ -13,6 +13,7 @@ def test_skills_resolve_their_own_relative_reference_links(settings):
     assert "找不到" in read({**payload, "reference_file": "references/../SKILL.md"})
 
 
-def test_agent_cannot_replace_a_business_record_card():
+@pytest.mark.parametrize("surface_id", ["record_47", "panel_47"])
+def test_agent_cannot_replace_a_business_surface(surface_id):
     with pytest.raises(ValueError, match="reserved"):
-        validate_agent_surface("record_47", [])
+        validate_agent_surface(surface_id)
