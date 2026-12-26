@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import {
   ArrowUpRight, Check, ChevronDown, ChevronRight, ChevronUp, Landmark as LandmarkIcon,
-  Link2, MapPin, PanelLeftClose, Search, X
+  Link2, MapPin, Navigation, PanelLeftClose, Route, Search, X
 } from '@lucide/vue'
 import { mainCampus, schoolName } from '@/constants/campus'
 import { categories, findPlaces, placeById, type Category, type Landmark } from './landmarks'
@@ -27,6 +27,7 @@ const emit = defineEmits<{
   dismiss: []
   hide: []
   share: []
+  plan: [place?: Landmark]
   reset: []
 }>()
 const choices = computed(() => props.active ? sections(props.active.id) : [])
@@ -96,6 +97,9 @@ watch(() => props.active, place => {
       <button v-if="query" type="button" aria-label="清空地点搜索" @click="emit('search', ''); input?.focus()">
         <X :size="15" aria-hidden="true" />
       </button>
+      <button v-else type="button" class="plan-button" aria-label="规划路线" @click="emit('plan')">
+        <Route :size="16" aria-hidden="true" />路线
+      </button>
     </div>
     <nav class="place-categories" aria-label="地点分类">
       <button type="button" :aria-pressed="!category" @click="emit('filter')">全部</button>
@@ -135,6 +139,7 @@ watch(() => props.active, place => {
       <p>{{ active.description }}</p>
       <p v-if="distance" class="place-distance">{{ distance }}</p>
       <div class="place-actions">
+        <button type="button" class="plan-button" @click="emit('plan', active)"><Navigation :size="14" aria-hidden="true" />去这里</button>
         <button type="button" class="share-place" @click="emit('share')"><Link2 :size="15" />复制地点链接</button>
         <a v-if="active.panorama" href="https://www.720yun.com/t/2avktm1qs2m" target="_blank" rel="noopener noreferrer"
           :title="'在学校全景菜单里选择「' + active.panorama + '」'">

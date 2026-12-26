@@ -99,6 +99,30 @@ canvas, .map-preview { display: block; outline: none; cursor: grab; }
   font-weight: 550;
 }
 .map-button.expand-map { display: none; }
+.task-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: var(--color-brand);
+  color: white;
+  height: 32px;
+  min-width: 32px;
+  border-radius: 14px;
+  border: 2px solid white;
+  box-shadow: 0 2px 7px #48275545;
+  font-weight: 680;
+  cursor: pointer;
+}
+.task-pin:hover { background: #551960; }
+.task-pin::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  background: inherit;
+}
 .map-button:hover { background: white; color: var(--color-brand); }
 .map-tools button[aria-pressed=true] { color: var(--color-brand); background: #fdf8ff; }
 .map-tools button[aria-pressed=true]:hover { background: #f8eefb; }
@@ -251,10 +275,12 @@ canvas, .map-preview { display: block; outline: none; cursor: grab; }
   .mouse-mode { display: none; }
 }
 @container (width < 410px) {
+  .task-toggle svg, .map-tools:has(.restore-panel) .pan-toggle { display: none; }
   .pan-toggle span, .metric-scale { display: none; }
   .map-reference { --locator-size: 76px; }
 }
 @container (width < 360px) {
+  .map-tools .map-button.task-toggle { padding-inline: 4px; }
   .map-tools .map-button { min-width: 33px; padding-inline: 6px; }
   .map-hint { display: none; }
   .map-tools .map-button { gap: 4px; font-size: 12px; }
@@ -262,6 +288,9 @@ canvas, .map-preview { display: block; outline: none; cursor: grab; }
 .map-hint:has(.detail-toggle) { padding: 0; background: transparent; pointer-events: auto; display: block; }
 .detail-toggle { color: var(--color-brand); border-radius: 24px; background: white; padding: 0 16px; }
 .detail-toggle:hover { background: #f8f0fb; }
+.detail-toggle.stop-share { color: #8d2a37; font-weight: 630; }
+.stop-share span { width: 8px; height: 8px; background: #c33049; border-radius: 50%; }
+.map-hint:has(.stop-share) { display: block; left: 50%; }
 @container (width < 500px) {
   .map-hint:has(.detail-toggle) { left: 53%; }
   .detail-toggle { font-size: 12px; padding: 0 11px; }

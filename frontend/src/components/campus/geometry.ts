@@ -2,6 +2,7 @@ import { insidePolygon, landmarks, type Landmark, type Point } from './landmarks
 import { pickVolumes, type Volume } from './pickVolumes'
 import { sectionAt } from './residences'
 import { lakeOutline } from './sitePlan'
+import { supportWings } from './footprints'
 import type { View } from './view'
 
 function block([x, z, width, depth, top, angle = 0, base = 0]: Volume) {
@@ -18,6 +19,13 @@ function block([x, z, width, depth, top, angle = 0, base = 0]: Volume) {
 const blocks = landmarks.flatMap(place => pickVolumes(place).map(volume => ({
   ...block(volume), place, section: sectionAt(place.id, volume[0], volume[1])
 })))
+
+// 路线不能从楼体、台阶或湖面横穿。保留架空连廊下可通行的地面。
+export const groundObstacles = [
+  lakeOutline,
+  ...blocks.filter(item => item.base < 2 && item.top > .5).map(item => item.corners),
+  ...supportWings.map(([x, z, w, d, , angle]) => block([x, z, w, d, 1, angle]).corners)
+]
 
 function rect(x: number, z: number, w: number, d: number) {
   return block([x, z, w, d, 0]).corners

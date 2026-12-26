@@ -64,6 +64,19 @@ button:focus-visible, a:focus-visible {
 }
 .place-search input::-webkit-search-cancel-button { display: none; }
 .place-search button, .place-info__title button { display: grid; place-items: center; width: 28px; height: 28px; }
+.place-search .plan-button, .place-actions .plan-button {
+  flex: none;
+  display: inline-flex;
+  width: auto;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--color-brand);
+}
+.place-search .plan-button { border-left: 1px solid #ddd8e5; padding-left: 10px; }
+.place-actions .plan-button { border-radius: 10px; padding: 0 10px; background: #f4e8f7; }
+.place-actions { column-gap: 8px; }
 .place-categories { flex: none; justify-content: space-between; margin: 11px 0 9px; }
 .place-categories button {
   padding: 6px clamp(5px, .56vw, 10px);

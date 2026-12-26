@@ -10,6 +10,8 @@ type Options = {
   panMode: () => boolean
   onView: (view: View, moving: boolean) => void
   onSelect: (place: Landmark) => void
+  onGround?: (point: Point) => void
+  onGesture?: () => void
   onHover: (place?: Landmark) => void
 }
 
@@ -18,7 +20,7 @@ const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1])
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t
 
 /** 3D 与静态图共用控制器。只有相机发生变化时才请求下一帧。 */
-export function createControls(element: HTMLElement, { flat, panMode, onView, onSelect, onHover }: Options) {
+export function createControls(element: HTMLElement, { flat, panMode, onView, onSelect, onGround, onGesture, onHover }: Options) {
   let width = Math.max(1, element.clientWidth)
   let height = Math.max(1, element.clientHeight)
   let pose = initialPose(width, height, flat)
@@ -103,6 +105,22 @@ export function createControls(element: HTMLElement, { flat, panMode, onView, on
     move({ ...destination, ...change }, animate)
   }
 
+  // 先投影再取包围盒，静态全图和可旋转的 3D 图都能容纳两段路线。
+  function fit(points: Point[], animate = true) {
+    if (!points.length) return reset(animate)
+    const base = initialPose(width, height, flat)
+    const { bearing, tilt } = flat ? base : { bearing: 0, tilt: destination.tilt ? .35 : 0 }
+    const projection = makeView(width, height, { ...base, tilt, bearing, zoom: 1 }, flat)
+    const pixels = points.map(point => projection.project(point))
+    const xs = pixels.map(p => p[0]), ys = pixels.map(p => p[1])
+    const left = Math.min(...xs), right = Math.max(...xs)
+    const top = Math.min(...ys), bottom = Math.max(...ys)
+    const zoom = limitZoom(Math.min(6, Math.max(60, width - 128) / Math.max(1, right - left),
+      Math.max(60, height - 172) / Math.max(1, bottom - top)))
+    const center = projection.unproject([(left + right) / 2, (top + bottom) / 2 - 8 / zoom])
+    adjust({ center, zoom, bearing, tilt }, animate)
+  }
+
   function toggleTilt() {
     if (flat) return
     const overhead = destination.tilt !== 0
@@ -184,6 +202,7 @@ export function createControls(element: HTMLElement, { flat, panMode, onView, on
       return
     }
     if (tap && distance(tap.origin, point) <= (event.pointerType === 'touch' ? 7 : 4)) return
+    onGesture?.()
     tap = undefined
     pointers.set(event.pointerId, point)
     if (pointers.size === 2) {
@@ -211,9 +230,11 @@ export function createControls(element: HTMLElement, { flat, panMode, onView, on
     if (!click) return
     const place = press.marker ?? pickPlace(view(), point)
     if (place) onSelect(place)
+    else onGround?.(view().unproject(point))
   }
 
   function wheel(event: WheelEvent) {
+    onGesture?.()
     event.preventDefault()
     interrupt()
     onHover()
@@ -241,7 +262,7 @@ export function createControls(element: HTMLElement, { flat, panMode, onView, on
   element.addEventListener('wheel', wheel, { passive: false, signal })
   reset(false)
   return {
-    reset, focus, rotate, pan, toggleTilt,
+    reset, focus, fit, rotate, pan, toggleTilt,
     zoom: (factor: number) => adjust({ zoom: limitZoom(destination.zoom * factor) }),
     north: () => adjust({ bearing: 0 }),
     jump: (center: Point) => adjust({ center }),
