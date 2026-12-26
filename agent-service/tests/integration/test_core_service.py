@@ -40,7 +40,9 @@ def core_url():
     }
 
     def compose(*args: str) -> str:
-        return subprocess.check_output(
+        # Only the mapped port is parsed. Leave build output with pytest so a
+        # failed image build reports the Maven diagnostic alongside its exit code.
+        command = subprocess.run(
             [
                 "docker",
                 "compose",
@@ -56,7 +58,10 @@ def core_url():
             ],
             env=env,
             text=True,
-        ).strip()
+            stdout=subprocess.PIPE if args[0] == "port" else None,
+            check=True,
+        )
+        return (command.stdout or "").strip()
 
     try:
         compose("up", "--build", "--wait", "--wait-timeout", "120", "core-service")
