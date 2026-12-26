@@ -12,12 +12,32 @@
 
 ## 主校区地图
 
-从首页封面的「3D 校园地图」或右侧预览图进入。桌面拖动旋转、滚轮缩放、按住右键平移。触屏单指旋转、双指缩放或平移。键盘聚焦模型后可按左右方向键旋转、上下方向键缩放，按 Home 恢复全景，按 Esc 关闭地图。选中地标后可复制地点链接。
+从首页封面或右侧的地图预览进入，关闭后回到原来的列表位置。地图可以按名称、常用简称、楼号、用途和分类检索。输入时按上下键选择候选，回车定位。如果其他分类里有匹配地点，可点「搜索所有分类」保留关键词继续查找。也可以直接点建筑、场地或地名。关闭地点信息会保留筛选，重置视角会清空筛选。
 
-- 校区轮廓按 [OpenStreetMap 校界](https://www.openstreetmap.org/way/1288935075)转换为以米为单位的本地坐标。校界数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供，转换后的顶点见 [landmarks.ts](../../frontend/src/components/campus/landmarks.ts)。
-- 楼群、校门、道路及水系依据上面的迎新示意图和校园资料手工建模。位置、形状和高度为近似值，用于认识校园布局，不提供实景导航、路线规划或楼内寻路。
-- 仅点击「我的位置」后调用浏览器定位。页面在本地将 WGS84 经纬度投影到校区模型，不向业务接口发送坐标，不写入本地存储，也不将其放入分享链接。设备报告的定位精度不含模型本身的误差。
-- 搜索和分类均在本地执行。Three.js 按需加载，不支持 WebGL 2 时改用同一场景渲染的校园全图。预览图和全图存放在 [校园资源目录](../../frontend/src/assets/campus)。
+| 想做什么 | 操作 |
+| --- | --- |
+| 查课表上的教室 | 输入 `J01东118`、`J02东112` 或 `38-4009`，地图定位到所在楼。没有室内楼层或教室图 |
+| 查宿舍 | 试试 `三社区B座` 或 `40C`。在社区卡片上切换已核实的楼座，或返回整个社区 |
+| 看门厅与楼群 | 选择地点后用「近看」切到门廊、校名石等细部。「返回全貌」恢复楼群取景。部分卡片可从学校全景的对应菜单查实拍 |
+| 移动视野 | 鼠标左键旋转、右键平移、滚轮缩放。手机单指旋转，双指缩放和平移。「平移」切换左键或单指的用途。俯视时直接拖动 |
+| 确认方向 | 指南针恢复正北朝上，俯视切换垂直视角。放大后点北朝上的缩略图跳转。斜视下比例尺对应屏幕水平方向 |
+| 用键盘 | 聚焦地图后用左右键旋转、上下键缩放，按住 Shift 加方向键平移。平移模式下方向键直接平移。`+` 和 `-` 调整缩放，Home 恢复全图，Esc 关闭 |
+| 分享地点 | 复制按钮只带地图与地点标识，如 `/?map=campus&place=dorm3-b`。剪贴板不可用时可手动选取链接。连续选楼后仍可一次后退回原列表 |
+
+### 图面依据与精度
+
+- 校区外轮廓来自 [OpenStreetMap 校界](https://www.openstreetmap.org/way/1288935075)。数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。[本地顶点](../../frontend/src/components/campus/landmarks.ts)以米为单位，x 向东、z 向南。
+- 结合[迎新图](https://www.sohu.com/a/1069428778_121124017)、[考试路线图](https://www.youzy.cn/news/detail?id=69aebd19410ea89b60282ef4)、[学校全景校园](https://www.720yun.com/t/2avktm1qs2m)中的校园东、西航拍及[校园图集](https://www.hebeu.edu.cn/yinxiang/dmxiao_yuan.htm)，手工绘制楼群、道路、运动区和精工湖。对照 [World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) 和[公开卫星影像](https://registry.opendata.aws/sentinel-2-l2a-cogs/)检查形状及新旧变化。未把卫星图、街景照片或第三方瓦片作为模型贴图。
+- 图书馆参考[设计院项目介绍](https://www.aatu.com.cn/project/post/932/)及[实拍与图纸](https://www.gooood.cn/library-of-hebei-university-of-engineering-gu-zhihong-studio-aatu.htm)，按[地上七层、檐高 34.4 米](https://dxs.moe.gov.cn/zx/a/ds_zmtsg/240205/1877790.shtml)组织体量。体育综合馆参考学校的[西操场照片](https://gongti.hebeu.edu.cn/info/1074/9397.htm)和[两馆连接部位实拍](https://gongti.hebeu.edu.cn/info/1074/8837.htm)。餐厅、楼座与社区配套楼还参考了[后勤实拍](https://houqin.hebeu.edu.cn/info/1012/3559.htm)、[公寓活动照片](https://houqin.hebeu.edu.cn/info/1012/3329.htm)及[后勤管理处地址](https://houqin.hebeu.edu.cn/info/1157/2399.htm)。
+- 院名和教学代码依据[学校机构目录](https://www.hebeu.edu.cn/jigou/dzjg.htm)、[第一公教活动通知](https://jjzx.hebeu.edu.cn/info/1261/3724.htm)和[第二公教报告通知](https://smkxysp.hebeu.edu.cn/info/1013/4143.htm)。全景航拍中的两处楼号与学院办公资料不一致，地图按[生命学院迎新地点](https://smkxysp.hebeu.edu.cn/info/1013/10701.htm)和[答辩安排](https://smkxysp.hebeu.edu.cn/info/1013/11851.htm)将生命科学与食品工程学院标为 38 号，按[园林与生态工程学院办公地点](https://ylyst.hebeu.edu.cn/info/1334/11330.htm)将该学院标为 39 号。
+- 学校全景中能对应到楼体的座号包括一社区 A、D、E，二社区 E，三社区 A 至 C，四社区 A 至 D。其余座号只定位至社区。东门北侧新增公寓结合[学生宿舍验收](https://jijian.hebeu.edu.cn/info/1952/1462.htm)、[研究生公寓验收](https://jijian.hebeu.edu.cn/info/1952/1492.htm)和[建设公告](https://ggzyfw.beijing.gov.cn/xtgghbzbgg/20240817/4636749.html)补入，不推断楼座字母或具体寝室。
+- 地图为校园方位示意。楼高、屋面设备、立面、入口、绿化和门外道路均有简化，场地可能随施工变化。地图不提供路线规划、室内寻路或出入口开放状态。现场标识和校方通知优先。
+
+### 定位与兼容
+
+仅点击「我的位置」后调用浏览器定位。页面在本地将 WGS84 经纬度投影到模型，显示定位点与所选标注点间的近似直线距离。设备报告的精度不含模型误差。坐标不发往业务接口、不写入本地存储、不放进分享链接。定位被拒或设备位于校外时仍可浏览。
+
+搜索、标注和建模在本地执行。打开地图时才加载三维场景，不支持 WebGL 2 或绘制上下文丢失时使用同一模型导出的可缩放全图。外部全景仅在主动打开链接时访问。预览图和全图的更新步骤见[前端验证](development.md#web-前端)。本次建模范围与实测结果见[主校区地图核对与验证](../reviews/hebeu-map-2026-12-26.md)。
 
 ## 河北工程大学吧的话题
 

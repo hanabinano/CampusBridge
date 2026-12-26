@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, onUnmounted, provide, ref, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent, onUnmounted, provide, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CampusHero from '@/components/discovery/CampusHero.vue'
-import CampusMap from '@/components/campus/CampusMap.vue'
 import { contentFilters, discoveryQuery } from '@/composables/discovery'
 import { discoveryFollowsKey, useDiscoveryFollows } from '@/composables/useDiscoveryFollows'
 import { useDiscoverySearch } from '@/stores/discoverySearch'
@@ -12,6 +11,7 @@ import DiscoveryNav from '@/components/discovery/DiscoveryNav.vue'
 import DiscoveryRail from '@/components/discovery/DiscoveryRail.vue'
 import SearchResults from '@/components/discovery/SearchResults.vue'
 
+const CampusMap = defineAsyncComponent(() => import('@/components/campus/CampusMap.vue'))
 const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
